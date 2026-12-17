@@ -1,45 +1,26 @@
-// Core domain types for the Quito Tour Map
-
+export type Language = 'en' | 'es'
+export type RouteId = 'full-city' | 'historic' | 'mitad-mundo'
+export type Point = [number, number]
+export type Copy = Record<Language, string>
 export interface TourStop {
-  id: string;
-  name: string;
-  nameEs: string;
-  position: [number, number, number];
-  description: string;
-  descriptionEs: string;
-  image: string;
-  duration: number; // minutes
-  emotionalTag: 'must-see' | 'historic' | 'iconic' | 'panoramic' | 'cultural';
-  order: number;
+  id: string
+  name: Copy
+  description: Copy
+  place: string
+  duration: number
+  position: Point
+  image: string
 }
-
 export interface TourRoute {
-  id: string;
-  name: string;
-  nameEs: string;
-  color: string;
-  duration: number; // total minutes
-  experienceType: 'culture' | 'history' | 'views' | 'complete';
-  description: string;
-  descriptionEs: string;
-  price: number;
-  stops: TourStop[];
-  pathPoints: [number, number, number][];
+  id: RouteId
+  title: Copy
+  description: Copy
+  color: string
+  duration: number
+  price: number
+  cover: string
+  stops: TourStop[]
+  // Intermediate corners for each road segment, in illustration coordinates.
+  via: Point[][]
 }
-
-export type AppState = 'landing' | 'selecting' | 'viewing-tour' | 'viewing-stop';
-
-export interface CameraState {
-  position: [number, number, number];
-  target: [number, number, number];
-  fov: number;
-}
-
-export interface UIState {
-  appState: AppState;
-  selectedTourId: string | null;
-  selectedStopId: string | null;
-  isIntroComplete: boolean;
-  isMobile: boolean;
-  language: 'en' | 'es';
-}
+export type View = { x: number; y: number; z: number; zoom: number; angle: number; pitch: number }

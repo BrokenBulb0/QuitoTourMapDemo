@@ -1,117 +1,41 @@
-# Quito Tour Map - Interactive 3D Experience
+# Quito Tour Map
 
-A production-ready, mobile-first 3D interactive map for hop-on hop-off tourism in Quito, Ecuador.
+[Explore Quito in 3D](https://brokenbulb0.github.io/QuitoTourMapDemo/) · [Centro Histórico en español](https://brokenbulb0.github.io/QuitoTourMapDemo/?tour=historic&lang=es) · [Visit the equator](https://brokenbulb0.github.io/QuitoTourMapDemo/?tour=mitad-mundo&lang=en&stop=mm-3)
 
-## Quick Start
+Explore three illustrated itineraries through Quito. Each one has four stops with bilingual descriptions, photos, a 3D scene, and a link to the actual place in Google Maps. Times and fares are examples. The model uses a different scale for each tour.
 
-```bash
-npm install
+## Using the map
+
+- Select a numbered pin or a stop in the itinerary. On a phone, **View stops** expands the list.
+- Select **360°** for a rotating landmark view, or switch between daylight and evening with the moon and sun controls.
+- Drag to pan. Scroll or pinch to zoom. Rotate with two fingers, the rotate control, or Shift and drag. With keyboard focus on the map, use the arrow keys, +, − and Home.
+- **Play tour** follows the route with a sightseeing bus. Pause and resume whenever you want.
+- **Share** copies a direct link that restores the tour, stop and language. The links above are examples.
+
+## How it works
+
+React, TypeScript, Zustand, Three.js and React Three Fiber share one itinerary model. The route uses rounded corners and distance-based sampling. A common camera projection keeps the interactive HTML pins aligned with the scene. Repeated architecture and vegetation use instanced geometry. The 3D scene loads separately and renders on demand. Devices without WebGL 2 get a projected street plan with the same itinerary and controls.
+
+The main points of interest are in [landmarks.ts](src/components/3d/landmarks.ts). [CityMap.tsx](src/components/3d/CityMap.tsx) builds the surroundings using a fixed seed. [mapMath.ts](src/mapMath.ts) controls the projected stop positions, camera pivots and route interpolation. [tours.ts](src/data/tours.ts) contains the itinerary content.
+
+## Development
+
+Use Node 24.
+
+```sh
+npm ci --ignore-scripts
 npm run dev
 ```
 
-Open http://localhost:5173
-
-## Architecture
-
-```
-src/
-├── components/
-│   ├── 3d/           # Three.js/R3F components
-│   │   ├── Scene.tsx       # Main canvas + scene orchestration
-│   │   ├── CityMap.tsx     # Stylized terrain + landmarks
-│   │   ├── TourRoute.tsx   # Animated route lines
-│   │   └── TourStop.tsx    # Interactive stop pins
-│   └── ui/           # React UI overlays
-│       ├── IntroOverlay.tsx    # Landing animation
-│       ├── TourSelector.tsx    # Tour selection buttons
-│       ├── TourPanel.tsx       # Tour/stop detail panel
-│       ├── LanguageToggle.tsx  # EN/ES switcher
-│       └── HelpHint.tsx        # Interaction hints
-├── data/
-│   └── tours.ts      # Tour routes, stops, metadata
-├── hooks/
-│   ├── useCamera.ts  # GSAP camera animations
-│   └── useMobile.ts  # Device detection
-├── store/
-│   └── useStore.ts   # Zustand global state
-└── types/
-    └── index.ts      # TypeScript interfaces
+```sh
+npm run lint
+npm test
+npm run build:pages
+npm run preview -- --base=/QuitoTourMapDemo/
 ```
 
-## UX Flow
+[GitHub Actions](.github/workflows/pages.yml) checks pull requests and updates to main. After a successful main build, the deployment job publishes the newly built `dist/` directory. The production base path is `/QuitoTourMapDemo/`. Use `npm run build` for a root deployment.
 
-1. **Landing** → Intro camera sweep + "Choose my tour" CTA
-2. **Selecting** → Tour buttons visible, all routes shown
-3. **Viewing Tour** → Selected route highlighted, panel shows details
-4. **Viewing Stop** → Camera zooms to stop, detail card appears
+## Credits
 
-## Key Features
-
-- **Mobile-first**: Touch gestures, responsive panels, performance optimized
-- **Bilingual**: EN/ES with instant switching
-- **Accessible**: Reduced motion support, focus states, semantic HTML
-- **Commercial-ready**: CTA buttons, pricing, conversion-focused UX
-
-## Performance Optimizations
-
-- Low-poly stylized assets (no heavy textures)
-- Adaptive DPR based on device
-- Suspense boundaries for lazy loading
-- GSAP for GPU-accelerated animations
-- Minimal re-renders via Zustand selectors
-
-## Customization
-
-### Adding Tours
-Edit `src/data/tours.ts`:
-```typescript
-{
-  id: 'new-tour',
-  name: 'New Tour',
-  color: '#FF6B6B',
-  stops: [...],
-  pathPoints: [...],
-}
-```
-
-### Styling
-- Colors: Update tour colors in data, CSS variables in App.css
-- Terrain: Modify geometry generation in CityMap.tsx
-- UI: CSS Modules in each component folder
-
-## Production Deployment
-
-```bash
-npm run build
-# Deploy dist/ to any static host
-```
-
-### Recommended: Code Splitting
-For production, add to `vite.config.ts`:
-```typescript
-build: {
-  rollupOptions: {
-    output: {
-      manualChunks: {
-        three: ['three'],
-        r3f: ['@react-three/fiber', '@react-three/drei'],
-      }
-    }
-  }
-}
-```
-
-## Scalability
-
-- **Multi-city**: Parameterize city data, load dynamically
-- **CMS Integration**: Replace static tours.ts with API fetch
-- **Analytics**: Add event tracking on tour/stop selections
-- **Booking**: Connect CTA buttons to payment flow
-
-## Tech Stack
-
-- React 19 + TypeScript
-- Three.js + React Three Fiber + Drei
-- GSAP for animations
-- Zustand for state
-- Vite for build
+The map guide includes the [photograph authors, source links and licenses](src/data/photos.ts). The local thumbnails come from Wikimedia Commons and adapt to their containers with CSS. [Inter license](public/fonts/inter-OFL.txt). The [Quito tourism guide](https://visitquito.ec/) has further visitor information.

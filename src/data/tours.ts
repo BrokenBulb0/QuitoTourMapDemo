@@ -1,223 +1,251 @@
-import type { TourRoute, TourStop } from '../types';
+import type { Copy, Point, RouteId, TourRoute, TourStop } from '../types/index.ts'
 
+const text = (en: string, es: string): Copy => ({ en, es })
+const photo = (slug: string) => `./photos/${slug}.jpg`
+function stop(
+  id: string,
+  position: Point,
+  duration: number,
+  place: string,
+  name: Copy,
+  description: Copy,
+): TourStop {
+  return { id, position, duration, place, name, description, image: photo(id) }
+}
+
+// Different routes have their own scale. Coordinates describe the illustrated
+// scene only. Directions use the real destination name, never these points.
 export const tours: TourRoute[] = [
   {
     id: 'full-city',
-    name: 'Full City Tour',
-    nameEs: 'Tour Ciudad Completa',
-    color: '#E85D04',
+    title: text('Full City Tour', 'Quito completo'),
+    color: '#ed5225',
     duration: 180,
-    experienceType: 'complete',
-    description: 'Experience the best of Quito in one comprehensive journey through history, culture, and breathtaking views.',
-    descriptionEs: 'Experimenta lo mejor de Quito en un viaje completo a través de historia, cultura y vistas impresionantes.',
     price: 25,
+    cover: photo('quito'),
+    description: text(
+      'From the cafés of La Mariscal to a hilltop view of the old town.',
+      'De los cafés de La Mariscal a una vista del Centro Histórico desde las alturas.',
+    ),
     stops: [
-      {
-        id: 'fc-1',
-        name: 'La Mariscal',
-        nameEs: 'La Mariscal',
-        position: [2, 0, 3],
-        description: 'The vibrant heart of modern Quito, known for its nightlife and international cuisine.',
-        descriptionEs: 'El vibrante corazón del Quito moderno, conocido por su vida nocturna y cocina internacional.',
-        image: '/stops/mariscal.jpg',
-        duration: 15,
-        emotionalTag: 'cultural',
-        order: 1,
-      },
-      {
-        id: 'fc-2',
-        name: 'Parque El Ejido',
-        nameEs: 'Parque El Ejido',
-        position: [1, 0, 1],
-        description: 'A green oasis where local artists display their work every weekend.',
-        descriptionEs: 'Un oasis verde donde artistas locales exhiben su trabajo cada fin de semana.',
-        image: '/stops/ejido.jpg',
-        duration: 10,
-        emotionalTag: 'cultural',
-        order: 2,
-      },
-      {
-        id: 'fc-3',
-        name: 'Historic Center',
-        nameEs: 'Centro Histórico',
-        position: [-1, 0, -1],
-        description: 'UNESCO World Heritage Site with stunning colonial architecture.',
-        descriptionEs: 'Patrimonio de la Humanidad UNESCO con impresionante arquitectura colonial.',
-        image: '/stops/centro.jpg',
-        duration: 30,
-        emotionalTag: 'must-see',
-        order: 3,
-      },
-      {
-        id: 'fc-4',
-        name: 'El Panecillo',
-        nameEs: 'El Panecillo',
-        position: [-3, 0.5, -3],
-        description: 'Iconic hill with the Virgin of Quito statue and panoramic city views.',
-        descriptionEs: 'Icónica colina con la estatua de la Virgen de Quito y vistas panorámicas.',
-        image: '/stops/panecillo.jpg',
-        duration: 25,
-        emotionalTag: 'iconic',
-        order: 4,
-      },
+      stop(
+        'fc-1',
+        [4, -6],
+        15,
+        'Plaza Foch, La Mariscal',
+        text('La Mariscal', 'La Mariscal'),
+        text(
+          'Start at Plaza Foch. Look for the small houses with tiled roofs among the cafés, then follow the neighborhood south toward El Ejido.',
+          'Empieza en la Plaza Foch. Entre los cafés verás casas con techos de teja. Sigue hacia el sur del barrio en dirección a El Ejido.',
+        ),
+      ),
+      stop(
+        'fc-2',
+        [0, -2],
+        10,
+        'Parque El Ejido',
+        text('Parque El Ejido', 'Parque El Ejido'),
+        text(
+          'Walk under the trees to the stone arch of La Circasiana. On weekends, look for the paintings and crafts displayed along the park paths.',
+          'Camina bajo los árboles hasta el arco de piedra de La Circasiana. Los fines de semana busca las pinturas y artesanías a lo largo de los senderos.',
+        ),
+      ),
+      stop(
+        'fc-3',
+        [-4, 2],
+        30,
+        'Basílica del Voto Nacional',
+        text('Historic Center', 'Centro Histórico'),
+        text(
+          'Begin at the twin towers of the Basílica del Voto Nacional. From here the streets slope toward the plazas, churches and courtyards of the old town.',
+          'Empieza en las torres gemelas de la Basílica del Voto Nacional. Desde aquí las calles bajan hacia las plazas, iglesias y patios del casco antiguo.',
+        ),
+      ),
+      stop(
+        'fc-4',
+        [0, 6.7],
+        25,
+        'Virgen de El Panecillo',
+        text('El Panecillo', 'El Panecillo'),
+        text(
+          'Look for the wings of the Virgin of Quito above the hill. From the viewpoint, trace the line of red roofs back toward the basilica.',
+          'Busca las alas de la Virgen de Quito sobre la colina. Desde el mirador, sigue con la mirada los tejados rojos hasta la Basílica.',
+        ),
+      ),
     ],
-    pathPoints: [
-      [2, 0.1, 3],
-      [1.5, 0.1, 2],
-      [1, 0.1, 1],
-      [0, 0.1, 0],
-      [-1, 0.1, -1],
-      [-2, 0.2, -2],
-      [-3, 0.5, -3],
+    via: [
+      [
+        [4, -4],
+        [0, -4],
+      ],
+      [
+        [0, 0],
+        [-4, 0],
+      ],
+      [
+        [-4, 4],
+        [-0.65, 4],
+        [0, 4.65],
+      ],
     ],
   },
   {
     id: 'historic',
-    name: 'Historic Center Tour',
-    nameEs: 'Tour Centro Histórico',
-    color: '#9D4EDD',
+    title: text('Historic Center', 'Centro Histórico'),
+    color: '#7646bd',
     duration: 120,
-    experienceType: 'history',
-    description: 'Dive deep into 500 years of history through colonial churches, plazas, and hidden gems.',
-    descriptionEs: 'Sumérgete en 500 años de historia a través de iglesias coloniales, plazas y joyas ocultas.',
     price: 18,
+    cover: photo('hc-3'),
+    description: text(
+      'A closer look at Quito’s plazas, carved stone churches and the balconies of La Ronda.',
+      'Recorre las plazas de Quito, las iglesias de piedra tallada y los balcones de La Ronda.',
+    ),
     stops: [
-      {
-        id: 'hc-1',
-        name: 'Plaza Grande',
-        nameEs: 'Plaza Grande',
-        position: [-1, 0, -0.5],
-        description: 'The political and spiritual heart of Ecuador since colonial times.',
-        descriptionEs: 'El corazón político y espiritual del Ecuador desde tiempos coloniales.',
-        image: '/stops/plaza-grande.jpg',
-        duration: 20,
-        emotionalTag: 'historic',
-        order: 1,
-      },
-      {
-        id: 'hc-2',
-        name: 'La Compañía Church',
-        nameEs: 'Iglesia La Compañía',
-        position: [-1.5, 0, -1],
-        description: 'The most ornate church in the Americas, covered in gold leaf.',
-        descriptionEs: 'La iglesia más ornamentada de las Américas, cubierta en pan de oro.',
-        image: '/stops/compania.jpg',
-        duration: 25,
-        emotionalTag: 'must-see',
-        order: 2,
-      },
-      {
-        id: 'hc-3',
-        name: 'San Francisco Plaza',
-        nameEs: 'Plaza San Francisco',
-        position: [-2, 0, -1.5],
-        description: 'One of the largest plazas in South America with a stunning monastery.',
-        descriptionEs: 'Una de las plazas más grandes de Sudamérica con un impresionante monasterio.',
-        image: '/stops/san-francisco.jpg',
-        duration: 20,
-        emotionalTag: 'historic',
-        order: 3,
-      },
-      {
-        id: 'hc-4',
-        name: 'La Ronda Street',
-        nameEs: 'Calle La Ronda',
-        position: [-2.5, 0, -2],
-        description: 'Bohemian street with traditional crafts, music, and local sweets.',
-        descriptionEs: 'Calle bohemia con artesanías tradicionales, música y dulces locales.',
-        image: '/stops/ronda.jpg',
-        duration: 25,
-        emotionalTag: 'cultural',
-        order: 4,
-      },
+      stop(
+        'hc-1',
+        [4, -6],
+        20,
+        'Plaza de la Independencia',
+        text('Plaza Grande', 'Plaza Grande'),
+        text(
+          'Stand beside the independence monument and turn slowly. The Cathedral and Carondelet Palace face the same square, also called Plaza de la Independencia.',
+          'Desde el monumento a la Independencia, mira a tu alrededor. La Catedral y el Palacio de Carondelet comparten esta plaza, también conocida como Plaza de la Independencia.',
+        ),
+      ),
+      stop(
+        'hc-2',
+        [0, -2],
+        25,
+        'Iglesia de la Compañía de Jesús',
+        text('La Compañía', 'La Compañía'),
+        text(
+          'Pause on García Moreno to see the spiral columns on the stone façade. Inside, gold leaf follows the arches over the central nave.',
+          'Detente en la calle García Moreno para ver las columnas en espiral de la fachada de piedra. En el interior, el pan de oro recorre los arcos de la nave central.',
+        ),
+      ),
+      stop(
+        'hc-3',
+        [-4, 2],
+        20,
+        'Plaza de San Francisco',
+        text('San Francisco Plaza', 'Plaza San Francisco'),
+        text(
+          'Cross the open stone plaza for a view of the twin bell towers. The broad steps lead up to the church and convent of San Francisco.',
+          'Cruza la plaza de piedra para ver los dos campanarios. La escalinata conduce a la iglesia y al convento de San Francisco.',
+        ),
+      ),
+      stop(
+        'hc-4',
+        [2, 6],
+        25,
+        'Calle La Ronda',
+        text('La Ronda', 'La Ronda'),
+        text(
+          'Follow the narrow curve of Calle Morales, known as La Ronda. Look up at the wooden balconies, then down the passages to the craft workshops.',
+          'Sigue la curva de la calle Morales, conocida como La Ronda. Fíjate en los balcones de madera y asómate a los pasajes de los talleres artesanales.',
+        ),
+      ),
     ],
-    pathPoints: [
-      [-1, 0.1, -0.5],
-      [-1.25, 0.1, -0.75],
-      [-1.5, 0.1, -1],
-      [-1.75, 0.1, -1.25],
-      [-2, 0.1, -1.5],
-      [-2.25, 0.1, -1.75],
-      [-2.5, 0.1, -2],
+    via: [
+      [
+        [2, -6],
+        [2, -2],
+      ],
+      [
+        [-2, -2],
+        [-2, 2],
+      ],
+      [
+        [-4, 4],
+        [2, 4],
+      ],
     ],
   },
   {
     id: 'mitad-mundo',
-    name: 'Middle of the World',
-    nameEs: 'Mitad del Mundo',
-    color: '#06D6A0',
+    title: text('Middle of the World', 'Mitad del Mundo'),
+    color: '#047e72',
     duration: 150,
-    experienceType: 'views',
-    description: 'Stand on the equator line and experience unique geographic phenomena.',
-    descriptionEs: 'Párate en la línea ecuatorial y experimenta fenómenos geográficos únicos.',
     price: 22,
+    cover: photo('mm-3'),
+    description: text(
+      'Travel north from La Carolina to the Pululahua crater and the monuments of the equator.',
+      'Desde La Carolina, viaja hacia el norte hasta el cráter del Pululahua y los monumentos de la línea ecuatorial.',
+    ),
     stops: [
-      {
-        id: 'mm-1',
-        name: 'Northern Quito',
-        nameEs: 'Norte de Quito',
-        position: [3, 0, 4],
-        description: 'Modern Quito with shopping centers and contemporary architecture.',
-        descriptionEs: 'Quito moderno con centros comerciales y arquitectura contemporánea.',
-        image: '/stops/norte.jpg',
-        duration: 10,
-        emotionalTag: 'cultural',
-        order: 1,
-      },
-      {
-        id: 'mm-2',
-        name: 'Pululahua Viewpoint',
-        nameEs: 'Mirador Pululahua',
-        position: [5, 0.8, 6],
-        description: 'Breathtaking views of an inhabited volcanic crater.',
-        descriptionEs: 'Vistas impresionantes de un cráter volcánico habitado.',
-        image: '/stops/pululahua.jpg',
-        duration: 20,
-        emotionalTag: 'panoramic',
-        order: 2,
-      },
-      {
-        id: 'mm-3',
-        name: 'Equator Monument',
-        nameEs: 'Monumento a la Mitad del Mundo',
-        position: [6, 0.3, 7],
-        description: 'The famous monument marking latitude 0°0\'0".',
-        descriptionEs: 'El famoso monumento que marca la latitud 0°0\'0".',
-        image: '/stops/mitad.jpg',
-        duration: 45,
-        emotionalTag: 'iconic',
-        order: 3,
-      },
-      {
-        id: 'mm-4',
-        name: 'Intiñan Museum',
-        nameEs: 'Museo Intiñan',
-        position: [6.5, 0.3, 7.5],
-        description: 'Interactive museum with equator experiments and indigenous culture.',
-        descriptionEs: 'Museo interactivo con experimentos del ecuador y cultura indígena.',
-        image: '/stops/intinan.jpg',
-        duration: 30,
-        emotionalTag: 'must-see',
-        order: 4,
-      },
+      stop(
+        'mm-1',
+        [-2, 6],
+        10,
+        'Parque La Carolina',
+        text('Northern Quito', 'Norte de Quito'),
+        text(
+          'Start at Parque La Carolina. The tall buildings on the edge of the park mark the change from the city center to northern Quito.',
+          'Empieza en el parque La Carolina. Las torres que rodean el parque marcan el cambio del centro de la ciudad al norte de Quito.',
+        ),
+      ),
+      stop(
+        'mm-2',
+        [-4, -6],
+        20,
+        'Mirador de Ventanillas, Pululahua',
+        text('Pululahua Viewpoint', 'Mirador del Pululahua'),
+        text(
+          'At the Ventanillas overlook, look into the volcanic caldera. When the clouds lift, fields appear in a patchwork across the floor of the crater.',
+          'Desde el mirador de Ventanillas, observa la caldera volcánica. Cuando se despeja la neblina aparecen parcelas de cultivo en el fondo del cráter.',
+        ),
+      ),
+      stop(
+        'mm-3',
+        [2, 0],
+        45,
+        'Ciudad Mitad del Mundo',
+        text('Equator Monument', 'Mitad del Mundo'),
+        text(
+          'A metal globe tops the stone monument. Follow the painted line across the plaza and look for the museums around the site.',
+          'Un globo metálico corona el monumento de piedra. Sigue la línea pintada que cruza la plaza y busca los museos que la rodean.',
+        ),
+      ),
+      stop(
+        'mm-4',
+        [4, -4],
+        30,
+        'Museo de Sitio Intiñan',
+        text('Intiñan Museum', 'Museo Intiñan'),
+        text(
+          'Explore open-air displays about Ecuador’s cultures and the equator. Look for the solar instruments and traditional dwellings along the path.',
+          'Recorre las exhibiciones al aire libre sobre las culturas del Ecuador y la línea ecuatorial. Busca los instrumentos solares y las viviendas tradicionales en el sendero.',
+        ),
+      ),
     ],
-    pathPoints: [
-      [3, 0.1, 4],
-      [3.5, 0.2, 4.5],
-      [4, 0.4, 5],
-      [4.5, 0.6, 5.5],
-      [5, 0.8, 6],
-      [5.5, 0.5, 6.5],
-      [6, 0.3, 7],
-      [6.5, 0.3, 7.5],
+    via: [
+      [
+        [-2, 4],
+        [-5.5, 4],
+        [-6, 3.4],
+        [-6, 0],
+        [-4, 0],
+      ],
+      [
+        [-1, -6],
+        [0, -5],
+        [0, 0],
+      ],
+      [[4, 0]],
     ],
   },
-];
-
-export const getTourById = (id: string): TourRoute | undefined => 
-  tours.find(tour => tour.id === id);
-
-export const getStopById = (tourId: string, stopId: string): TourStop | undefined => {
-  const tour = getTourById(tourId);
-  return tour?.stops.find(stop => stop.id === stopId);
-};
+]
+export const defaultTour = tours[0]
+export const getTourById = (id: string | null) => tours.find((tour) => tour.id === id) ?? defaultTour
+export function tourLink(tour: RouteId, stop: string | null, language: 'en' | 'es') {
+  const params = new URLSearchParams({ tour, lang: language })
+  if (stop) params.set('stop', stop)
+  return '?' + params.toString()
+}
+export function readLink(search: string) {
+  const params = new URLSearchParams(search)
+  const tour = getTourById(params.get('tour'))
+  const stop = tour.stops.find((item) => item.id === params.get('stop')) ?? null
+  const language = params.get('lang') === 'es' ? 'es' : 'en'
+  return { tour, stop, language } as const
+}

@@ -1,68 +1,192 @@
-:root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
+@font-face {
+  font-family: Inter;
+  src: url('/fonts/inter-latin-400-normal.woff2') format('woff2');
+  font-style: normal;
   font-weight: 400;
-
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
-
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url('/fonts/inter-latin-500-normal.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url('/fonts/inter-latin-600-normal.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url('/fonts/inter-latin-700-normal.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url('/fonts/inter-latin-800-normal.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+}
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 100%;
+  line-height: 1.46;
   font-synthesis: none;
-  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --ink: #17343b;
+  --soft: #56696d;
+  --rule: #dbe2de;
+  --paper: #fff;
+  --accent: #bd4017;
+  color: var(--ink);
+  background: #e3eee5;
 }
-
-a {
-  font-weight: 500;
-  color: #646cff;
-  text-decoration: inherit;
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
-a:hover {
-  color: #535bf2;
-}
-
-body {
+body,
+h1,
+h2,
+h3,
+p {
   margin: 0;
-  display: flex;
-  place-items: center;
-  min-width: 320px;
-  min-height: 100vh;
 }
-
-h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
+body {
+  overflow: hidden;
 }
-
+button,
+a,
+input {
+  color: inherit;
+  font: inherit;
+}
 button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 500;
-  font-family: inherit;
-  background-color: #1a1a1a;
   cursor: pointer;
-  transition: border-color 0.25s;
+  background: none;
+  border: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.16s ease;
 }
-button:hover {
-  border-color: #646cff;
+button:disabled {
+  cursor: default;
+  opacity: 0.42;
 }
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
+button:active:not(:disabled) {
+  transform: scale(0.975);
 }
-
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
+[hidden] {
+  display: none !important;
+}
+svg {
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+.surface:focus-visible {
+  outline: 3px solid #1e65ad;
+  outline-offset: 3px;
+}
+a {
+  color: #145e63;
+  text-underline-offset: 0.23em;
+}
+h1,
+h2,
+h3,
+.wordmark strong {
+  letter-spacing: -0.044em;
+  line-height: 1.15;
+}
+h1 {
+  font-size: clamp(1.78rem, 2.3vw, 2.15rem);
+  font-weight: 800;
+}
+h2 {
+  font-size: 1.24rem;
+  font-weight: 750;
+}
+h3 {
+  font-size: 1.1rem;
+  margin: 1.15em 0 0.5em;
+}
+p {
+  font-size: 1rem;
+  line-height: 1.65;
+  color: #40595d;
+}
+.icon {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 13px;
+  font-weight: 750;
+  font-size: 0.94rem;
+}
+.border {
+  border: 1px solid #cad6d4;
+}
+.primary,
+.secondary {
+  border-radius: 13px;
+  font-size: 0.97rem;
+  font-weight: 700;
+  min-height: 46px;
+  line-height: 1.2;
+  padding: 0.74rem 0.96rem;
+}
+.primary {
+  background: var(--ink);
+  color: white;
+}
+.primary:hover {
+  background: #276061;
+}
+.secondary {
+  border: 1px solid var(--rule);
+}
+.secondary:hover,
+.border:hover,
+.modal .icon:hover {
+  background: #eef4f3;
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.46rem;
+  color: #195a5b;
+  font-weight: 650;
+  font-size: 0.93rem;
+  text-decoration: none;
+}
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
   }
 }

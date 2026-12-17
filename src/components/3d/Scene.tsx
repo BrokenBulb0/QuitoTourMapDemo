@@ -1,222 +1,131 @@
-import { Suspense, useEffect, useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, AdaptiveDpr, AdaptiveEvents, Sky } from '@react-three/drei';
-import * as THREE from 'three';
-import { CityMap } from './CityMap';
-import { TourRoute } from './TourRoute';
-import { TourStop } from './TourStop';
-import { tours } from '../../data/tours';
-import { useStore } from '../../store/useStore';
-import { useCamera } from '../../hooks/useCamera';
-import { useMobile } from '../../hooks/useMobile';
-import { getTourById, getStopById } from '../../data/tours';
+import { Canvas, useThree } from '@react-three/fiber'
+import { useEffect, useLayoutEffect } from 'react'
+import * as THREE from 'three'
+import { CityMap } from './CityMap'
+import { TourRoute } from './TourRoute'
+import type { Itinerary } from '../../mapMath'
+import type { TourRoute as Route, View } from '../../types'
 
-const SceneContent = () => {
-  const { 
-    appState, 
-    selectedTourId, 
-    selectedStopId,
-    isIntroComplete,
-    selectStop,
-    completeIntro 
-  } = useStore();
-  
-  const { introAnimation, focusOnTour, focusOnStop, resetView } = useCamera();
-  const { isMobile } = useMobile();
+// React supplies the view values. Three.js owns the camera and renderer state.
+function placeCamera(camera: THREE.OrthographicCamera, view: View, unit: number) {
+  const { angle, pitch, x, y, z } = view
+  const distance = 52
+  camera.zoom = unit
+  camera.position.set(
+    x + distance * Math.sin(angle) * Math.cos(pitch),
+    y + distance * Math.sin(pitch),
+    z + distance * Math.cos(angle) * Math.cos(pitch),
+  )
+  camera.lookAt(x, y, z)
+  camera.updateProjectionMatrix()
+  camera.updateMatrixWorld()
+}
+function refreshShadows(renderer: THREE.WebGLRenderer) {
+  renderer.shadowMap.autoUpdate = false
+  renderer.shadowMap.needsUpdate = true
+}
 
-  useEffect(() => {
-    if (!isIntroComplete && appState === 'landing') {
-      const timer = setTimeout(() => {
-        introAnimation(completeIntro);
-      }, 500);
-      return () => clearTimeout(timer);
-    }
-  }, [isIntroComplete, appState, introAnimation, completeIntro]);
-
-  useEffect(() => {
-    if (selectedTourId) {
-      const tour = getTourById(selectedTourId);
-      if (tour) focusOnTour(tour);
-    } else if (appState === 'selecting') {
-      resetView();
-    }
-  }, [selectedTourId, appState, focusOnTour, resetView]);
-
-  useEffect(() => {
-    if (selectedTourId && selectedStopId) {
-      const stop = getStopById(selectedTourId, selectedStopId);
-      if (stop) focusOnStop(stop);
-    }
-  }, [selectedStopId, selectedTourId, focusOnStop]);
-
-  const handleStopClick = (tourId: string, stopId: string) => {
-    if (selectedTourId === tourId) {
-      selectStop(selectedStopId === stopId ? null : stopId);
-    }
-  };
-
+function Camera({ view, unit }: { view: View; unit: number }) {
+  const { camera, invalidate, size } = useThree()
+  useLayoutEffect(() => {
+    if (!(camera instanceof THREE.OrthographicCamera)) return
+    placeCamera(camera, view, unit)
+    invalidate()
+  }, [camera, unit, view, size, invalidate])
+  return null
+}
+function Lighting({ tour, small, night }: { tour: string; small: boolean; night: boolean }) {
+  const { gl, invalidate, scene } = useThree()
+  useLayoutEffect(() => {
+    refreshShadows(gl)
+    invalidate()
+  }, [gl, scene, invalidate, tour, small, night])
+  const res = small ? 1024 : 2048
   return (
     <>
-      {/* Enhanced Lighting */}
-      <ambientLight intensity={0.5} color="#E8F4FF" />
-      
-      {/* Main sun light */}
-      <directionalLight
-        position={[15, 20, 10]}
-        intensity={1.2}
-        color="#FFF8E7"
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-far={60}
-        shadow-camera-left={-25}
-        shadow-camera-right={25}
-        shadow-camera-top={25}
-        shadow-camera-bottom={-25}
-        shadow-bias={-0.0001}
-      />
-      
-      {/* Fill light from opposite side */}
-      <directionalLight 
-        position={[-10, 15, -10]} 
-        intensity={0.4} 
-        color="#B4D4FF"
-      />
-      
-      {/* Rim light for depth */}
-      <directionalLight 
-        position={[0, 5, -20]} 
-        intensity={0.3} 
-        color="#FFE4B5"
-      />
-
-      {/* Hemisphere light for natural sky/ground bounce */}
-      <hemisphereLight 
-        args={['#87CEEB', '#4A7C59', 0.4]} 
-      />
-
-      {/* Sky */}
-      <Sky 
-        distance={450000}
-        sunPosition={[100, 50, 100]}
-        inclination={0.6}
-        azimuth={0.25}
-        rayleigh={0.5}
-      />
-
-      {/* Fog for depth */}
-      <fog attach="fog" args={['#C5E3F6', 25, 60]} />
-
-      {/* City map base */}
-      <CityMap />
-
-      {/* Tour routes */}
-      {tours.map((tour) => (
-        <TourRoute
-          key={tour.id}
-          tour={tour}
-          isSelected={selectedTourId === tour.id}
-          isOtherSelected={selectedTourId !== null && selectedTourId !== tour.id}
-        />
-      ))}
-
-      {/* Tour stops */}
-      {tours.map((tour) =>
-        tour.stops.map((stop) => (
-          <TourStop
-            key={stop.id}
-            stop={stop}
-            tourColor={tour.color}
-            isVisible={!selectedTourId || selectedTourId === tour.id}
-            isSelected={selectedStopId === stop.id}
-            onClick={() => handleStopClick(tour.id, stop.id)}
-          />
-        ))
+      <hemisphereLight args={night ? ['#718de8', '#896699', 0.69] : ['#fff8ee', '#d7ebff', 1.78]} />
+      {night && (
+        <>
+          <pointLight color="#ffae44" position={[-3.62, 0.69, 2.31]} intensity={6} distance={4} />
+          <pointLight color="#ffd079" position={[-2, 2.57, 7.7]} intensity={4} distance={3} />
+          <pointLight color="#f6a849" position={[1.9, 0.79, 1.61]} intensity={7} distance={4.2} />
+          <pointLight color="#ffc780" position={[2.66, 0.97, -5.94]} intensity={5} distance={3.8} />
+          <pointLight color="#ffc780" position={[0.51, 0.64, -1.95]} intensity={5} distance={3.7} />
+        </>
       )}
-
-      {/* Camera controls */}
-      <OrbitControls
-        enablePan={!isMobile}
-        enableZoom={true}
-        enableRotate={true}
-        minDistance={6}
-        maxDistance={45}
-        maxPolarAngle={Math.PI / 2.1}
-        minPolarAngle={Math.PI / 8}
-        dampingFactor={0.08}
-        rotateSpeed={0.6}
-        zoomSpeed={0.9}
-        enableDamping={true}
-        touches={{
-          ONE: 1,
-          TWO: 2,
-        }}
+      <directionalLight
+        position={[-8, 14, 6]}
+        color={night ? '#8daafa' : '#ffefda'}
+        intensity={night ? 0.66 : 2.05}
+        castShadow
+        shadow-mapSize-width={res}
+        shadow-mapSize-height={res}
+        shadow-camera-left={-16}
+        shadow-camera-right={16}
+        shadow-camera-top={16}
+        shadow-camera-bottom={-16}
+        shadow-camera-near={0.1}
+        shadow-camera-far={55}
+        shadow-normalBias={0.018}
+        shadow-bias={-0.00023}
+        shadow-radius={2.2}
       />
     </>
-  );
-};
+  )
+}
 
-// Enhanced loading fallback
-const Loader = () => {
-  const meshRef = useRef<THREE.Mesh>(null);
-  
-  useFrame((state) => {
-    if (meshRef.current) {
-      meshRef.current.rotation.y = state.clock.elapsedTime;
-      meshRef.current.position.y = Math.sin(state.clock.elapsedTime * 2) * 0.2;
-    }
-  });
+function ContextWatch({ fallback }: { fallback: () => void }) {
+  const gl = useThree((state) => state.gl)
+  useEffect(() => {
+    const surface = gl.domElement
+    surface.addEventListener('webglcontextlost', fallback)
+    return () => surface.removeEventListener('webglcontextlost', fallback)
+  }, [gl, fallback])
+  return null
+}
 
-  return (
-    <group>
-      <mesh ref={meshRef}>
-        <octahedronGeometry args={[0.5, 0]} />
-        <meshStandardMaterial 
-          color="#4A7C59" 
-          wireframe 
-          emissive="#4A7C59"
-          emissiveIntensity={0.3}
-        />
-      </mesh>
-      <ambientLight intensity={0.5} />
-    </group>
-  );
-};
-
-export const Scene = () => {
-  const { isMobile } = useMobile();
-
+export type SceneProps = {
+  tour: Route
+  route: Itinerary
+  view: View
+  unit: number
+  progress: number
+  small: boolean
+  night: boolean
+  detail: boolean
+  fallback: () => void
+}
+export default function Scene({
+  tour,
+  route,
+  view,
+  unit,
+  progress,
+  small,
+  night,
+  detail,
+  fallback,
+}: SceneProps) {
   return (
     <Canvas
-      shadows
-      dpr={[1, isMobile ? 1.5 : 2]}
-      camera={{
-        position: [15, 35, 25],
-        fov: 42,
-        near: 0.1,
-        far: 150,
-      }}
-      gl={{
-        antialias: !isMobile,
-        powerPreference: 'high-performance',
-        alpha: false,
-        toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.1,
-      }}
-      style={{
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        width: '100%',
-        height: '100%',
-      }}
+      orthographic
+      frameloop="demand"
+      flat
+      shadows={{ type: THREE.PCFShadowMap }}
+      dpr={[1, small ? 1.6 : 1.75]}
+      camera={{ near: 0.05, far: 130, position: [0, 37, 37] }}
+      gl={{ antialias: true, powerPreference: 'high-performance', alpha: false }}
+      style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
     >
-      {/* Performance optimizations */}
-      <AdaptiveDpr pixelated />
-      <AdaptiveEvents />
-      
-      <Suspense fallback={<Loader />}>
-        <SceneContent />
-      </Suspense>
+      <color attach="background" args={[night ? '#222b51' : '#c6ded8']} />
+      <fog attach="fog" args={night ? ['#22214e', 54, 74] : ['#d4e6de', 54, 76]} />
+      <Camera view={view} unit={unit} />
+      <ContextWatch fallback={fallback} />
+      <Lighting tour={tour.id} small={small} night={night} />
+      <CityMap route={tour.id} night={night} />
+      {!detail && (
+        <TourRoute route={route} color={tour.color} progress={progress} unit={unit} small={small} />
+      )}
     </Canvas>
-  );
-};
+  )
+}

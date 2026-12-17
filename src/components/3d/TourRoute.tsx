@@ -1,191 +1,85 @@
-import React, { useRef, useMemo, useEffect } from 'react';
-import { useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
-import gsap from 'gsap';
-import type { TourRoute as TourRouteType } from '../../types';
+import { useEffect, useMemo } from 'react'
+import { Line } from '@react-three/drei/core/Line.js'
+import type { Itinerary } from '../../mapMath'
+import { disposeCity, kit } from './geometry'
 
-interface TourRouteProps {
-  tour: TourRouteType;
-  isSelected: boolean;
-  isOtherSelected: boolean;
+function vehicle() {
+  const { add, box, build } = kit(101)
+  // A two-level sightseeing bus with an open rear deck, paired axles and steps.
+  box('#7f2921', 0, 0.074, 0, 0.295, 0.11, 0.734)
+  box('#e34124', 0, 0.124, 0, 0.341, 0.212, 0.78)
+  box('#e34124', 0, 0.31, 0.17, 0.335, 0.174, 0.438)
+  for (const side of [-1, 1]) {
+    for (const z of [-0.239, 0.235]) {
+      add('disc', '#272f39', side * 0.157, 0.008, z, 0.16, 0.16, 0.071, Math.PI / 2)
+      add('disc', '#d7dad9', side * 0.157, 0.043, z, 0.09, 0.09, 0.076, Math.PI / 2)
+    }
+    for (let i = 0; i < 6; i++) box('#263d4c', side * 0.168, 0.22, 0.315 - i * 0.126, 0.015, 0.076, 0.1)
+    for (let i = 0; i < 3; i++) box('#284051', side * 0.168, 0.367, 0.318 - i * 0.126, 0.015, 0.088, 0.1)
+    box('#ffce3d', side * 0.171, 0.175, 0, 0.012, 0.037, 0.773)
+    box('#f73d21', side * 0.154, 0.32, -0.226, 0.032, 0.082, 0.337)
+    for (let i = 0; i < 3; i++)
+      box('#fac453', side * 0.074, 0.337, -0.118 - i * 0.089, 0.125, 0.063, 0.041)
+    add('sphere', '#fff2b7', side * 0.12, 0.125, 0.395, 0.045, 0.046, 0.02)
+  }
+  box('#1d4159', 0, 0.207, 0.39, 0.284, 0.103, 0.014)
+  box('#9bdbec', 0, 0.364, 0.39, 0.295, 0.094, 0.015)
+  box('#fff0cf', 0, 0.47, 0.17, 0.34, 0.025, 0.449)
+  box('#ef4227', 0, 0.33, -0.377, 0.339, 0.089, 0.017)
+  const group = build()
+  group.renderOrder = 12
+  return group
 }
 
-export const TourRoute = ({ tour, isSelected, isOtherSelected }: TourRouteProps) => {
-  const tubeRef = useRef<THREE.Mesh>(null);
-  const glowRef = useRef<THREE.Mesh>(null);
-  const opacityRef = useRef({ value: 1 });
-  const dashOffsetRef = useRef(0);
-
-  // Create smooth curve from path points
-  const curve = useMemo(() => {
-    const points = tour.pathPoints.map((p: [number, number, number]) => new THREE.Vector3(p[0], p[1] + 0.05, p[2]));
-    return new THREE.CatmullRomCurve3(points, false, 'centripetal', 0.5);
-  }, [tour.pathPoints]);
-
-  // Create tube geometry for the route
-  const tubeGeometry = useMemo(() => {
-    return new THREE.TubeGeometry(curve, 64, 0.06, 8, false);
-  }, [curve]);
-
-  // Thinner tube for non-selected state
-  const thinTubeGeometry = useMemo(() => {
-    return new THREE.TubeGeometry(curve, 64, 0.04, 8, false);
-  }, [curve]);
-
-  // Glow tube (larger, transparent)
-  const glowGeometry = useMemo(() => {
-    return new THREE.TubeGeometry(curve, 32, 0.12, 8, false);
-  }, [curve]);
-
-  // Create dash pattern texture
-  const dashTexture = useMemo(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 64;
-    canvas.height = 4;
-    const ctx = canvas.getContext('2d')!;
-    
-    // Create dash pattern
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, 48, 4);
-    ctx.fillStyle = 'transparent';
-    ctx.clearRect(48, 0, 16, 4);
-    
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.repeat.x = 20;
-    return texture;
-  }, []);
-
-  // Animate dash offset
-  useFrame((_, delta) => {
-    if (isSelected && dashTexture) {
-      dashOffsetRef.current -= delta * 0.5;
-      dashTexture.offset.x = dashOffsetRef.current;
-    }
-  });
-
-  // Handle selection animations
-  useEffect(() => {
-    if (isSelected) {
-      gsap.to(opacityRef.current, { value: 1, duration: 0.5, ease: 'power2.out' });
-    } else if (isOtherSelected) {
-      gsap.to(opacityRef.current, { value: 0.15, duration: 0.5, ease: 'power2.out' });
-    } else {
-      gsap.to(opacityRef.current, { value: 0.7, duration: 0.5, ease: 'power2.out' });
-    }
-  }, [isSelected, isOtherSelected]);
-
-  // Update material opacity
-  useFrame(() => {
-    if (tubeRef.current) {
-      (tubeRef.current.material as THREE.MeshStandardMaterial).opacity = opacityRef.current.value;
-    }
-    if (glowRef.current) {
-      (glowRef.current.material as THREE.MeshBasicMaterial).opacity = 
-        isSelected ? 0.3 : opacityRef.current.value * 0.15;
-    }
-  });
-
+export function TourRoute({
+  route,
+  progress,
+  color,
+  unit,
+  small,
+}: {
+  route: Itinerary
+  progress: number
+  color: string
+  unit: number
+  small: boolean
+}) {
+  const line = useMemo(
+    () => route.path.map(([x, z]): [number, number, number] => [x, 0.083, z]),
+    [route],
+  )
+  const bus = useMemo(() => vehicle(), [])
+  useEffect(() => () => disposeCity(bus), [bus])
+  const { p, angle } = route.at(progress)
+  const width = small ? 5.5 : 8
   return (
-    <group>
-      {/* Main route tube */}
-      <mesh 
-        ref={tubeRef} 
-        geometry={isSelected ? tubeGeometry : thinTubeGeometry}
-      >
-        <meshStandardMaterial
-          color={tour.color}
-          emissive={tour.color}
-          emissiveIntensity={isSelected ? 0.4 : 0.15}
-          transparent
-          opacity={1}
-          roughness={0.4}
-          metalness={0.3}
-        />
-      </mesh>
-
-      {/* Glow effect */}
-      <mesh ref={glowRef} geometry={glowGeometry}>
-        <meshBasicMaterial
-          color={tour.color}
-          transparent
-          opacity={0.2}
-          side={THREE.BackSide}
-        />
-      </mesh>
-
-      {/* Animated flow particles when selected */}
-      {isSelected && <RouteParticles curve={curve} color={tour.color} />}
-      
-      {/* Direction arrows along the route */}
-      {isSelected && <RouteArrows curve={curve} color={tour.color} />}
-    </group>
-  );
-};
-
-// Animated particles flowing along the route
-const RouteParticles = ({ curve, color }: { curve: THREE.CatmullRomCurve3; color: string }) => {
-  const particlesRef = useRef<THREE.Group>(null);
-  const progressRef = useRef<number[]>([0, 0.25, 0.5, 0.75]);
-
-  useFrame((_, delta) => {
-    if (particlesRef.current) {
-      particlesRef.current.children.forEach((child, i) => {
-        progressRef.current[i] = (progressRef.current[i] + delta * 0.15) % 1;
-        const point = curve.getPoint(progressRef.current[i]);
-        child.position.copy(point);
-        child.position.y += 0.08;
-      });
-    }
-  });
-
-  return (
-    <group ref={particlesRef}>
-      {[0, 1, 2, 3].map((i) => (
-        <mesh key={i}>
-          <sphereGeometry args={[0.05, 8, 8]} />
-          <meshBasicMaterial color={color} transparent opacity={0.9} />
-        </mesh>
-      ))}
-    </group>
-  );
-};
-
-// Direction arrows along the route
-const RouteArrows = ({ curve, color }: { curve: THREE.CatmullRomCurve3; color: string }) => {
-  const arrows = useMemo(() => {
-    const result: React.ReactNode[] = [];
-    const numArrows = 5;
-    
-    for (let i = 1; i < numArrows; i++) {
-      const t = i / numArrows;
-      const point = curve.getPoint(t);
-      const tangent = curve.getTangent(t);
-      
-      // Calculate rotation to face direction of travel
-      const angle = Math.atan2(tangent.x, tangent.z);
-      
-      result.push(
-        <group 
-          key={i} 
-          position={[point.x, point.y + 0.15, point.z]}
+    <>
+      <Line
+        points={line}
+        color="#ffffff"
+        lineWidth={width + 4}
+        depthWrite={false}
+        depthTest={false}
+        renderOrder={5}
+        toneMapped={false}
+      />
+      <Line
+        points={line}
+        color={color}
+        lineWidth={width}
+        depthWrite={false}
+        depthTest={false}
+        renderOrder={6}
+        toneMapped={false}
+      />
+      {progress > 0 && progress < 3 && (
+        <primitive
+          object={bus}
+          scale={Math.max(0.87, 46 / unit)}
           rotation={[0, angle, 0]}
-        >
-          <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <coneGeometry args={[0.06, 0.12, 3]} />
-            <meshStandardMaterial 
-              color={color} 
-              emissive={color}
-              emissiveIntensity={0.3}
-              transparent 
-              opacity={0.8}
-            />
-          </mesh>
-        </group>
-      );
-    }
-    return result;
-  }, [curve, color]);
-
-  return <group>{arrows}</group>;
-};
+          position={[p[0], 0.105, p[1]]}
+        />
+      )}
+    </>
+  )
+}

@@ -1,206 +1,238 @@
-import { useStore } from '../../store/useStore';
-import { getTourById } from '../../data/tours';
-import styles from './TourPanel.module.css';
+import { useEffect, useRef } from 'react'
+import { useStore, currentLabel } from '../../store/useStore'
+import type { TourRoute, TourStop, Language } from '../../types'
+import { Icon } from './Icon'
+import { LanguageToggle } from './LanguageToggle'
 
-const experienceIcons: Record<string, string> = {
-  culture: '🎭',
-  history: '🏛️',
-  views: '🏔️',
-  complete: '⭐',
-};
-
-const emotionalTagLabels = {
-  en: {
-    'must-see': '✨ Must See',
-    'historic': '🏛️ Historic',
-    'iconic': '📸 Iconic',
-    'panoramic': '🌄 Panoramic',
-    'cultural': '🎭 Cultural',
-  },
-  es: {
-    'must-see': '✨ Imperdible',
-    'historic': '🏛️ Histórico',
-    'iconic': '📸 Icónico',
-    'panoramic': '🌄 Panorámico',
-    'cultural': '🎭 Cultural',
-  },
-};
-
-export const TourPanel = () => {
-  const { selectedTourId, selectedStopId, selectStop, language } = useStore();
-  
-  if (!selectedTourId) return null;
-  
-  const tour = getTourById(selectedTourId);
-  if (!tour) return null;
-
-  const labels = {
-    en: {
-      duration: 'Duration',
-      minutes: 'min',
-      stops: 'stops',
-      experience: 'Experience',
-      viewExperience: 'View Experience',
-      buyTicket: 'Buy Ticket',
-      from: 'From',
-    },
-    es: {
-      duration: 'Duración',
-      minutes: 'min',
-      stops: 'paradas',
-      experience: 'Experiencia',
-      viewExperience: 'Ver Experiencia',
-      buyTicket: 'Comprar Ticket',
-      from: 'Desde',
-    },
-  };
-
-  const t = labels[language];
-  const tagLabels = emotionalTagLabels[language];
-
-  const selectedStop = selectedStopId 
-    ? tour.stops.find(s => s.id === selectedStopId) 
-    : null;
-
+export function Stats({ tour, lang }: { tour: TourRoute; lang: Language }) {
+  const hours = Math.floor(tour.duration / 60),
+    mins = tour.duration % 60
   return (
-    <div className={styles.panel}>
-      {/* Tour header */}
-      <div className={styles.header} style={{ borderColor: tour.color }}>
-        <h2 className={styles.tourName}>
-          {language === 'es' ? tour.nameEs : tour.name}
-        </h2>
-        <div className={styles.meta}>
-          <span className={styles.metaItem}>
-            🕐 {tour.duration} {t.minutes}
-          </span>
-          <span className={styles.metaItem}>
-            📍 {tour.stops.length} {t.stops}
-          </span>
-          <span className={styles.metaItem}>
-            {experienceIcons[tour.experienceType]} {t.experience}
-          </span>
-        </div>
-        <p className={styles.description}>
-          {language === 'es' ? tour.descriptionEs : tour.description}
-        </p>
-      </div>
+    <div className="stats">
+      <span>
+        <Icon name="clock" size={17} />
+        {hours} h{mins ? ' ' + mins + ' min' : ''}
+      </span>
+      <span>
+        <Icon name="pin" size={17} />
+        {tour.stops.length} {lang === 'en' ? 'stops' : 'paradas'}
+      </span>
+      <span title={lang === 'en' ? 'Illustrative fare' : 'Tarifa ilustrativa'}>
+        <Icon name="ticket" size={17} />${tour.price} USD
+      </span>
+    </div>
+  )
+}
 
-      {/* Stops list or selected stop detail */}
-      {selectedStop ? (
-        <StopDetail 
-          stop={selectedStop} 
-          tourColor={tour.color}
-          onClose={() => selectStop(null)}
-          language={language}
-          tagLabels={tagLabels}
-        />
-      ) : (
-        <div className={styles.stopsList}>
-          {tour.stops.map((stop) => (
+function Play() {
+  const playing = useStore((s) => s.playing),
+    play = useStore((s) => s.play),
+    lang = useStore((s) => s.language)
+  const phase = useStore((s) =>
+    s.progress >= s.tour.stops.length - 1 ? 'ended' : s.progress > 0 ? 'mid' : 'start',
+  )
+  const en = lang === 'en'
+  const words = playing
+    ? en
+      ? 'Pause tour'
+      : 'Pausar recorrido'
+    : phase === 'mid'
+      ? en
+        ? 'Resume tour'
+        : 'Continuar recorrido'
+      : phase === 'ended'
+        ? en
+          ? 'Replay tour'
+          : 'Repetir recorrido'
+        : en
+          ? 'Play tour'
+          : 'Iniciar recorrido'
+  return (
+    <button className="primary play-btn" onClick={play}>
+      <Icon name={playing ? 'pause' : 'play'} size={18} />
+      {words}
+    </button>
+  )
+}
+function TripProgress() {
+  const pct = useStore((s) => (s.progress / (s.tour.stops.length - 1)) * 100)
+  return (
+    <div className="track" aria-hidden="true">
+      <div style={{ height: pct + '%' }} />
+    </div>
+  )
+}
+function Plan({ tour, lang }: { tour: TourRoute; lang: Language }) {
+  const show = useStore((s) => s.show),
+    open = useStore((s) => s.open)
+  const highlight = useStore((s) => s.highlight),
+    hover = useStore((s) => s.hover)
+  const active = useStore(currentLabel),
+    en = lang === 'en'
+  return (
+    <>
+      <div className="tour-heading">
+        <img key={tour.id} className="cover" src={tour.cover} alt="" fetchPriority="high" />
+        <div className="summary">
+          <button className="link routes" onClick={() => open('routes')}>
+            <Icon name="route" size={17} />
+            {en ? 'Change tour' : 'Cambiar ruta'} <Icon name="down" size={15} />
+          </button>
+          <h1>{tour.title[lang]}</h1>
+          <Stats tour={tour} lang={lang} />
+        </div>
+      </div>
+      <div className="action-bar">
+        <Play />
+        <button
+          className="icon border"
+          onClick={() => open('share')}
+          aria-label={en ? 'Share tour' : 'Compartir ruta'}
+          title={en ? 'Share tour' : 'Compartir ruta'}
+        >
+          <Icon name="share" size={19} />
+        </button>
+      </div>
+      <section className="itinerary">
+        <h2>{en ? 'Tour stops' : 'Paradas del recorrido'}</h2>
+        <div className="stop-list">
+          <TripProgress />
+          {tour.stops.map((item, i) => (
             <button
-              key={stop.id}
-              className={styles.stopItem}
-              onClick={() => selectStop(stop.id)}
+              key={item.id}
+              className={'stop-row' + (item.id === highlight ? ' highlight' : '')}
+              aria-current={active === item.id ? 'step' : undefined}
+              onMouseEnter={() => hover(item.id)}
+              onMouseLeave={() => hover(null)}
+              onFocus={() => hover(item.id)}
+              onBlur={() => hover(null)}
+              onClick={() => show(tour, item)}
             >
-              <span 
-                className={styles.stopNumber}
-                style={{ backgroundColor: tour.color }}
-              >
-                {stop.order}
+              <span className="station">{i + 1}</span>
+              <img src={item.image} alt="" />
+              <span className="stop-title">
+                {item.name[lang]}
+                <small>{item.duration} min</small>
               </span>
-              <div className={styles.stopInfo}>
-                <span className={styles.stopName}>
-                  {language === 'es' ? stop.nameEs : stop.name}
-                </span>
-                <span className={styles.stopTag}>
-                  {tagLabels[stop.emotionalTag]}
-                </span>
-              </div>
-              <svg 
-                className={styles.chevron}
-                width="16" 
-                height="16" 
-                viewBox="0 0 24 24" 
-                fill="none" 
-                stroke="currentColor" 
-                strokeWidth="2"
-              >
-                <path d="M9 18l6-6-6-6" />
-              </svg>
+              <Icon name="next" size={16} />
             </button>
           ))}
         </div>
-      )}
+      </section>
+      <button className="note" onClick={() => open('info')}>
+        <Icon name="info" size={15} />
+        {en ? 'Sample route and fare' : 'Recorrido y tarifa de ejemplo'}
+      </button>
+    </>
+  )
+}
 
-      {/* CTA */}
-      <div className={styles.cta}>
-        <div className={styles.price}>
-          <span className={styles.priceLabel}>{t.from}</span>
-          <span className={styles.priceValue}>${tour.price}</span>
+function Detail({ tour, stop, lang }: { tour: TourRoute; stop: TourStop; lang: Language }) {
+  const show = useStore((s) => s.show),
+    open = useStore((s) => s.open),
+    en = lang === 'en'
+  const index = tour.stops.indexOf(stop)
+  const maps =
+    'https://www.google.com/maps/search/?api=1&query=' +
+    encodeURIComponent(stop.place + ', Quito, Ecuador')
+  return (
+    <div className="detail">
+      <button className="link back" onClick={() => show(tour)}>
+        <Icon name="prev" size={15} />
+        {tour.title[lang]}
+      </button>
+      <div className="place-photo">
+        <img key={stop.id} src={stop.image} alt={stop.name[lang]} />
+      </div>
+      <div className="place-heading">
+        <div>
+          <div className="place-meta">
+            {en ? 'Stop' : 'Parada'} {index + 1} {en ? 'of' : 'de'} {tour.stops.length} <span />{' '}
+            <Icon name="clock" size={15} />
+            {stop.duration} min
+          </div>
+          <h1>{stop.name[lang]}</h1>
         </div>
-        <button 
-          className={styles.ctaButton}
-          style={{ backgroundColor: tour.color }}
+        <button
+          className="icon border"
+          onClick={() => open('share')}
+          aria-label={en ? 'Share stop' : 'Compartir parada'}
         >
-          {t.buyTicket}
+          <Icon name="share" size={19} />
+        </button>
+      </div>
+      <p>{stop.description[lang]}</p>
+      <a className="link maps" rel="noopener noreferrer" target="_blank" href={maps}>
+        <Icon name="map" size={18} />
+        {en ? 'Open in Google Maps' : 'Abrir en Google Maps'}
+      </a>
+      <div className="detail-nav">
+        <button className="secondary" onClick={() => show(tour, tour.stops[index - 1] ?? null)}>
+          {index === 0 ? (en ? 'All stops' : 'Paradas') : en ? 'Previous' : 'Anterior'}
+        </button>
+        <button className="primary" onClick={() => show(tour, tour.stops[index + 1] ?? null)}>
+          {index === tour.stops.length - 1
+            ? en
+              ? 'Finish tour'
+              : 'Finalizar'
+            : en
+              ? 'Next stop'
+              : 'Siguiente'}
         </button>
       </div>
     </div>
-  );
-};
-
-interface StopDetailProps {
-  stop: NonNullable<ReturnType<typeof getTourById>>['stops'][0];
-  tourColor: string;
-  onClose: () => void;
-  language: 'en' | 'es';
-  tagLabels: Record<string, string>;
+  )
 }
 
-const StopDetail = ({ stop, tourColor, onClose, language, tagLabels }: StopDetailProps) => {
-  const labels = {
-    en: { time: 'Stop time', minutes: 'min' },
-    es: { time: 'Tiempo de parada', minutes: 'min' },
-  };
-  const t = labels[language];
-
+export function TourPanel() {
+  const tour = useStore((s) => s.tour),
+    stop = useStore((s) => s.stop),
+    lang = useStore((s) => s.language)
+  const open = useStore((s) => s.open),
+    expand = useStore((s) => s.expand),
+    expanded = useStore((s) => s.expanded)
+  const scroll = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    scroll.current?.scrollTo(0, 0)
+  }, [tour, stop])
+  const en = lang === 'en'
   return (
-    <div className={styles.stopDetail}>
-      <button className={styles.closeDetail} onClick={onClose}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M19 12H5M12 19l-7-7 7-7" />
-        </svg>
-      </button>
-      
-      <div 
-        className={styles.stopImage}
-        style={{ 
-          backgroundColor: `${tourColor}20`,
-          borderColor: tourColor 
-        }}
+    <>
+      <header className="masthead">
+        <button
+          className="wordmark"
+          onClick={() => open('routes')}
+          aria-label={en ? 'Quito tour map' : 'Mapa turístico de Quito'}
+        >
+          <img src="./favicon.svg" alt="" />
+          <strong>Quito</strong>
+          <span>{en ? 'Tour map' : 'Mapa turístico'}</span>
+        </button>
+        <LanguageToggle />
+      </header>
+      <aside
+        aria-label={en ? 'Itinerary' : 'Itinerario'}
+        className={'sidebar' + (expanded ? ' expanded' : '') + (stop ? ' has-stop' : '')}
       >
-        {/* Placeholder for actual image */}
-        <span className={styles.imagePlaceholder}>📸</span>
-      </div>
-      
-      <h3 className={styles.stopDetailName}>
-        {language === 'es' ? stop.nameEs : stop.name}
-      </h3>
-      
-      <span 
-        className={styles.stopDetailTag}
-        style={{ backgroundColor: `${tourColor}20`, color: tourColor }}
-      >
-        {tagLabels[stop.emotionalTag]}
-      </span>
-      
-      <p className={styles.stopDetailDesc}>
-        {language === 'es' ? stop.descriptionEs : stop.description}
-      </p>
-      
-      <div className={styles.stopDetailMeta}>
-        <span>🕐 {t.time}: {stop.duration} {t.minutes}</span>
-      </div>
-    </div>
-  );
-};
+        <button className="sheet-tab" aria-expanded={expanded} onClick={() => expand(!expanded)}>
+          <span />
+          {expanded
+            ? en
+              ? 'Show map'
+              : 'Ver mapa'
+            : stop
+              ? en
+                ? 'Stop details'
+                : 'Ver detalles'
+              : en
+                ? 'View stops'
+                : 'Ver paradas'}
+          <Icon name={expanded ? 'down' : 'up'} size={15} />
+        </button>
+        <div className="scroll" ref={scroll}>
+          {stop ? <Detail tour={tour} stop={stop} lang={lang} /> : <Plan tour={tour} lang={lang} />}
+        </div>
+      </aside>
+    </>
+  )
+}
