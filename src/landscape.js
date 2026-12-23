@@ -28,7 +28,7 @@ export function project(g,span=17){
  g.setAttribute('uv',new T.BufferAttribute(uv,2))
 }
 // Group repeated street objects by shape. Coordinates are metres, Y up.
-export function landscape(scene,height){
+export function landscape(scene,height,maps){
  const solid=new T.MeshLambertMaterial(),glow=new T.MeshBasicMaterial({color:0xffeba9})
  const pools=[],obj=new T.Object3D(),tint=new T.Color()
  function pool(shape,n,material=solid){
@@ -37,13 +37,21 @@ export function landscape(scene,height){
   pools.push(m);scene.add(m);return m
  }
  const wood=pool(new T.BoxGeometry(),16000),pole=pool(new T.CylinderGeometry(.72,1,1,7),7600)
+ const trunks=pool(new T.CylinderGeometry(.58,1,1,8),6200,new T.MeshStandardMaterial({map:maps.bark,bumpMap:maps.bark,bumpScale:.027}))
+ trunks.castShadow=true
  const leaf=new T.IcosahedronGeometry(1,1),p=leaf.attributes.position
  for(let i=0;i<p.count;i++){
   let q=.8+hash(p.getX(i)*4+p.getY(i)+p.getZ(i)*8)*.36
   p.setXYZ(i,p.getX(i)*q,p.getY(i)*q,p.getZ(i)*q)
  }
  leaf.computeVertexNormals()
- const crowns=pool(leaf,8000),bulbs=pool(new T.SphereGeometry(1,6,4),750,glow)
+ const normal=leaf.attributes.normal
+ for(let i=0;i<p.count;i++){
+  const q=new V().fromBufferAttribute(p,i).normalize()
+  q.lerp(new V().fromBufferAttribute(normal,i),.23).normalize()
+  normal.setXYZ(i,q.x,q.y,q.z)
+ }
+ const crowns=pool(leaf,8000,new T.MeshStandardMaterial({map:maps.leaves,bumpMap:maps.leaves,bumpScale:.045,roughness:.91})),bulbs=pool(new T.SphereGeometry(1,6,4),750,glow)
  pole.castShadow=true;crowns.castShadow=true
  const glowDisc=new T.MeshBasicMaterial({color:0xffbc5a,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,opacity:.33})
  const beam=pool(new T.CircleGeometry(1,16),1300,glowDisc)
@@ -66,16 +74,23 @@ export function landscape(scene,height){
  }
  const bark=0x70503a,metal=0x374844
  function tree(x,y,z,seed,scale,close){
+  if(crowns.count>=crowns.instanceMatrix.count||trunks.count>=trunks.instanceMatrix.count)return
   const h=(3.8+hash(seed)*5.5)*scale,r=h*(seed%4===0?.15:.27)
-  const colors=[0x426339,0x556e38,0x62874b,0x39694c,0x7d923c,0x325848]
+  const colors=[0x62833e,0x718e42,0x7fab4b,0x548954,0x91b344,0x45775a]
   let col=colors[seed%6]
-  put(pole,x,y+h*.26,z,h*.028,h*.66,h*.028,bark)
+  put(trunks,x,y+h*.26,z,h*.028,h*.66,h*.028,bark)
   put(crowns,x,y+h*.75,z,r,h*.35,r,col)
   if(!close)return
+  if(scale>.44&&crowns.count<4400)for(let i=0;i<6;i++){
+   const a=i*2.398+seed,b=.35+hash(seed+i)*.41
+   const s=r*(.24+hash(seed+2*i)*.28)
+   put(crowns,x+cos(a)*r*b,y+h*(.69+hash(i+seed*3)*.31),z+sin(a)*r*b,s,s*1.12,s*.87,i%4===0?colors[(seed+2)%6]:col,a)
+  }
   put(disc,x-.25*r,y+.06,z-.2*r,r*1.24,r*.9,1,0,0,-PI/2)
   for(let k=0;k<4;k++){
    let a=k*2.39+seed,dx=cos(a)*r*.61,dz=sin(a)*r*.61
-   put(pole,x+.45*dx,y+h*.47,z+.45*dz,.061,h*.39,.061,bark,-a,0,-.42)
+   if(crowns.count>=crowns.instanceMatrix.count||trunks.count>=trunks.instanceMatrix.count)break
+   put(trunks,x+.45*dx,y+h*.47,z+.45*dz,.061,h*.39,.061,bark,-a,0,-.42)
    put(crowns,x+dx,y+h*(.58+k*.065),z+dz,r*.73,r*.92,r*.73,k===3&&seed%13===0?0xb28cc3:colors[(seed+(k%2))%6])
   }
  }
@@ -148,9 +163,16 @@ export function landscape(scene,height){
   for(let m of pools)m.count=0
   if(enabled){
    for(const r of roads)if(r.dist<340**2)street(r,focus)
+   const trees=[]
    for(let points of parks.values())for(let [x,z,k] of points){
     const d=(focus.x-x)**2+(focus.z-z)**2
-    if(d<650**2)tree(x,height(x,z)+.44,z,k,.6+hash(k+4)*.6,d<210**2)
+    if(d<650**2)trees.push([d,x,z,k])
+   }
+   trees.sort((a,b)=>a[0]-b[0])
+   for(const [d,x,z,k] of trees){
+    if(d>260**2&&k%2)continue
+    if(crowns.count>=6400||trunks.count>=5500)break
+    tree(x,height(x,z)+.44,z,k,.6+hash(k+4)*.6,d<130**2)
    }
    // Keep open courtyards between buildings and put planted edges in vacant lots.
    if(mask)for(let i=floor((focus.x+9000)/10)-47;i<=floor((focus.x+9000)/10)+47;i++)for(let j=floor((focus.z+19000)/10)-47;j<=floor((focus.z+19000)/10)+47;j++){

@@ -1,3 +1,4 @@
+import {Pavement} from './walk.js'
 import * as T from 'three'
 import {gunzipSync} from 'fflate'
 import ids from './districts.json' with {type:'json'}
@@ -165,7 +166,7 @@ function architecture(scene,height){
  for(let m of [day,night]){m.vertexColors=true;m.side=T.DoubleSide}
  return {rebuild,night(b){light=b;if(walls)walls.material=b?night:day}}
 }
-function traffic(scene,geo,mat,exclusion){
+function traffic(scene,geo,mat,exclusion,pavement){
  const cars=[],skin=[0x925739,0xc38457,0xe1aa7e,0x78402c],coats=[0x902f32,0xebac36,0x116268,0x3b5773,0xf4e6ce,0x673963,0x22658b]
  function pool(g,m,n){
   const mesh=new T.InstancedMesh(g,m,n);mesh.count=0;mesh.frustumCulled=false;scene.add(mesh);return mesh
@@ -236,7 +237,8 @@ function traffic(scene,geo,mat,exclusion){
       if(f>.5&&after.d>b.d){dx+=(f-.5)*((after.x-b.x)/(after.d-b.d)-dx);dz+=(f-.5)*((after.z-b.z)/(after.d-b.d)-dz)}
       const yaw=atan2(-dz*lane,dx*lane),offset=type?width*.5-.38:min(width*.22,3.6)
       root.position.x+=sin(yaw)*offset;root.position.z+=cos(yaw)*offset;root.position.y+=.055
-      if(exclusion?.(root.position))continue
+      if(exclusion?.(root.position)||pavement.blocked(root.position.x,root.position.z))continue
+      if(type)root.position.y+=.102
       root.quaternion.setFromAxisAngle(up,yaw)
       const fade=min(1,min(d,length-d)/(type?1.15:3.6))
       if(type){
@@ -261,7 +263,7 @@ function traffic(scene,geo,mat,exclusion){
  }
 }
 export function districts(scene,height,geo,mat,notice,garden,extra,exclude){
- const buildings=architecture(scene,height),move=traffic(scene,geo,mat,exclude),cache=new Map()
+ const pavement=new Pavement(),buildings=architecture(scene,height),move=traffic(scene,geo,mat,exclude,pavement),cache=new Map()
  let last=new V(1e5,0,0),dirty=true,roads=[],before='',previous=-1
  function update(focus,eye,opts){
   const enabled=opts['Edificios y vías'],detail=enabled&&eye.distanceTo(focus)<940
@@ -283,7 +285,7 @@ export function districts(scene,height,geo,mat,notice,garden,extra,exclude){
    }
    let tile=cache.get(id)
    if(!tile)continue
-   if(opts.Fachadas)for(let h of tile.houses)if(h.p[0].distanceToSquared(focus)<385**2)houses.push(h)
+   for(let h of tile.houses)if(h.p[0].distanceToSquared(focus)<385**2)houses.push(h)
    for(let road of tile.roads){
     let d=Infinity
     for(let pt of road.p)d=min(d,pt.distanceToSquared(focus))
@@ -291,21 +293,29 @@ export function districts(scene,height,geo,mat,notice,garden,extra,exclude){
    }
   }
   roads.sort((a,b)=>a.dist-b.dist)
-  extra?.build(focus,infill,detail&&opts.Fachadas,houses)
+  extra?.build(focus,infill,detail,houses)
+  pavement.rebuild(houses,roads)
   houses.sort((a,b)=>a.p[0].distanceToSquared(focus)-b.p[0].distanceToSquared(focus))
   garden?.fill(roads,focus,detail&&opts['Paisaje urbano'])
-  buildings.rebuild(houses.slice(0,850),focus)
+  buildings.rebuild(opts.Fachadas?houses.slice(0,850):[],focus)
   previous=-1
  }
- return {update,night:buildings.night,frame(t,eye,opts){
+ return {pavement,update,night:buildings.night,frame(t,eye,opts){
   if(previous>=0&&t-previous<.031&&t!==previous)return
   previous=t;move(roads,t,eye,opts)
  },street(point){
-  let nearest=92**2,place=null
+  let nearest=160**2,place=null
   for(let {p,width} of roads)for(let i=1;i<p.length;i++){
-   let d=p[i].distanceToSquared(point)
-   if(d<nearest){nearest=d;let yaw=atan2(p[i-1].x-p[i].x,p[i-1].z-p[i].z)
-    place={pos:p[i].clone().add(new V(-cos(yaw)*(width*.5-.55),1.7,sin(yaw)*(width*.5-.55))),yaw}}
+   const a=p[i-1],b=p[i],dx=b.x-a.x,dz=b.z-a.z
+   let t=Math.min(.91,Math.max(.09,((point.x-a.x)*dx+(point.z-a.z)*dz)/(dx*dx+dz*dz||1)))
+   for(let sign of [1,-1]){
+    let yaw=atan2(-dx,-dz)
+    const pos=a.clone().lerp(b,t).add(new V(-cos(yaw)*sign*(width*.5-.61),0,sin(yaw)*sign*(width*.5-.61)))
+    const d=(pos.x-point.x)**2+(pos.z-point.z)**2
+    if(d>=nearest||pavement.blocked(pos.x,pos.z)||exclude?.(pos))continue
+    nearest=d;pos.y+=1.84
+    place={pos,yaw:Math.atan2(pos.x-point.x,pos.z-point.z)}
+   }
   }
   return place
  }}

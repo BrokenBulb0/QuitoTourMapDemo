@@ -15,6 +15,12 @@ for(const file of fs.readdirSync('dist/city')){
 }
 if(fs.readdirSync('dist/city').length!==212)throw Error('Incomplete model set')
 for(const file of fs.readdirSync('dist/data'))if(file.endsWith('.gz'))gunzipSync(fs.readFileSync('dist/data/'+file))
+await import('./surfaces.js')
+const sizes={meadow:512,slate:512,rock:512,bitumen:512,bark:256,leaves:512,coach:256,skyline:1024,andesite:512,tracery:256,tower:512}
+for(const [name,n] of Object.entries(sizes)){
+ const rgba=gunzipSync(fs.readFileSync('dist/data/'+name+'.gz'))
+ if(rgba.length!==4*n*n)throw Error('Invalid texture size '+name)
+}
 await build({entryPoints:['src/main.js'],bundle:true,format:'esm',minify:true,outfile:'dist/app.js'})
 await import('./checks.js')
 await import('./simulation.js')

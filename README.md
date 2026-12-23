@@ -2,7 +2,7 @@
 
 [Explorar el mapa](https://brokenbulb0.github.io/QuitoTourMapDemo/)
 
-Atlas de 24 sitios de Quito exportados desde Blender a Three.js. Arrastra para girar, usa la rueda para acercarte y el botón derecho para desplazar la cámara. Pulsa / para buscar. En la vista de calle usa WASD y arrastra para mirar. Las rutas animadas son simulaciones y la vista de calle no detecta colisiones. El visor usa WebGL 2. Si el dispositivo carece de aceleración gráfica, recurre a un renderizador 3D por software con menor resolución y velocidad.
+Atlas de 24 sitios de Quito exportados desde Blender a Three.js. Arrastra para girar, usa la rueda para acercarte y el botón derecho para desplazar la cámara. Pulsa / para buscar. En la vista de calle usa WASD y arrastra para mirar. Mantén Mayús para acelerar y pulsa Esc para salir. Las rutas animadas son simulaciones. Las colisiones a pie se aproximan con las plantas de los edificios y no incluyen el tráfico ni el mobiliario. El visor usa WebGL 2. Si el dispositivo carece de aceleración gráfica, recurre a un renderizador 3D por software con menor resolución y velocidad.
 
 ## Compilación
 
@@ -25,3 +25,7 @@ El menú Rutas reparte los 24 destinos en cuatro recorridos de seis paradas. El 
 La capa Manzanas recreadas completa huecos con geometría de ambientación. Son construcciones ficticias generadas a lo largo de las vías, separadas de las 157.054 huellas cartográficas. Los patios, árboles, farolas, pasos de peatones, bancas y jardines son interpretativos. La app no es apta para navegación vial o consultas catastrales.
 
 urban.gz contiene 171 listas con la longitud en bytes seguida de registros de ocho bytes por parcela. Cada registro codifica la posición X/Z local en decímetros, el ángulo en cuarentavos de radián, el ancho, el fondo y los pisos. cover.gz contiene una cuadrícula de cobertura de 1800 por 3800 celdas de 10 metros para las vistas lejanas. Ambas capas se derivaron de las mismas fuentes de la maqueta.
+
+## Materiales
+
+Durante la compilación, surfaces.js genera once texturas procedurales con semilla fija. El visor aplica los materiales sobre las mallas exportadas y ajusta el detalle según la distancia. La piedra, los vitrales, el follaje y los acabados de los vehículos son interpretaciones artísticas.
