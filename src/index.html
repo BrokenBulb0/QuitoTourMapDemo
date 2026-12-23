@@ -1,0 +1,27 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f6f4ec"><title>Quito 3D · Atlas de la ciudad</title><meta name="description" content="Explora en tres dimensiones 24 lugares de Quito entre el Pichincha y los valles."><link rel="icon" href="./andes.svg"><link rel="stylesheet" href="./style.css"></head>
+<body>
+<main id="scene" aria-label="Maqueta interactiva de Quito"><div id="markers"></div></main>
+<div id="cover"><img alt="" src="art/01.webp"><span id="progress">Preparando el relieve…</span></div>
+<header>
+<div class="brand"><img src="andes.svg" width="43" alt=""><b>Quito</b><em>3D</em></div>
+<button id="search" class="bar"><i data-i="search"></i><span>Buscar lugares</span><kbd>/</kbd></button>
+<div class="actions"><button id="light" class="bar" title="Hora y clima"><i data-i="sun"></i><span>Día</span><i data-i="down"></i></button><button id="layers" title="Capas y movimiento"><i data-i="layers"></i></button><button id="full" title="Pantalla completa"><i data-i="full"></i></button></div>
+</header>
+<aside id="nav">
+<button id="north" title="Orientar al norte"><small>N</small><i data-i="north"></i></button>
+<div class="stack"><button id="plus" title="Acercar"><i data-i="plus"></i></button><button id="minus" title="Alejar"><i data-i="minus"></i></button></div>
+<button id="home" title="Centrar el lugar"><i data-i="focus"></i></button>
+<button id="street" title="Vista de calle"><i data-i="walk"></i></button>
+</aside>
+<div class="location" id="card">
+<div class="kicker"><strong id="num"></strong><span id="region"></span><button id="info" title="Ficha y ubicación"><i data-i="info"></i></button></div>
+<h1 id="title"></h1>
+<div class="cardrow"><button id="tour"><i data-i="play"></i><span>Recorrido</span></button><button id="previous" title="Lugar anterior"><i data-i="left"></i></button><span id="count"></span><button id="next" title="Lugar siguiente"><i data-i="right"></i></button></div><div id="elapsed"></div>
+</div>
+<button id="map" title="Ver toda la ciudad"><canvas width="348" height="172" aria-hidden="true"></canvas><span><i data-i="map"></i><b>Vista general</b></span></button>
+<footer><button id="credits">© OpenStreetMap · Mapzen</button></footer>
+<section id="panel" hidden></section>
+<dialog id="list"><div class="finder"><i data-i="search"></i><input aria-label="Buscar lugares" placeholder="Buscar entre 24 lugares…" autocomplete="off"><button id="close" title="Cerrar"><i data-i="close"></i></button></div><div id="items"></div></dialog>
+<div id="notice" role="status"></div>
+<div id="walknav" hidden><button id="forward" title="Avanzar"><i data-i="up"></i></button><span>Arrastra para mirar</span><button id="back" title="Retroceder"><i data-i="down"></i></button></div>
+<script type="module" src="./app.js"></script></body></html>

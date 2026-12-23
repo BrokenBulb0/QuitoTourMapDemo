@@ -1,41 +1,13 @@
-# Quito Tour Map
+# Quito 3D
 
-[Explore Quito in 3D](https://brokenbulb0.github.io/QuitoTourMapDemo/) · [Centro Histórico en español](https://brokenbulb0.github.io/QuitoTourMapDemo/?tour=historic&lang=es) · [Visit the equator](https://brokenbulb0.github.io/QuitoTourMapDemo/?tour=mitad-mundo&lang=en&stop=mm-3)
+[Explorar el mapa](https://brokenbulb0.github.io/QuitoTourMapDemo/)
 
-Explore three illustrated itineraries through Quito. Each one has four stops with bilingual descriptions, photos, a 3D scene, and a link to the actual place in Google Maps. Times and fares are examples. The model uses a different scale for each tour.
+Atlas de 24 sitios de Quito exportados desde Blender a Three.js. Arrastra para girar, usa la rueda para acercarte y el botón derecho para desplazar la cámara. Pulsa / para buscar. En la vista de calle usa WASD y arrastra para mirar. Las rutas animadas son simulaciones y la vista de calle no detecta colisiones. El visor usa WebGL 2 y ofrece imágenes en equipos sin aceleración gráfica.
 
-## Using the map
+## Compilación
 
-- Select a numbered pin or a stop in the itinerary. On a phone, **View stops** expands the list.
-- Select **360°** for a rotating landmark view, or switch between daylight and evening with the moon and sun controls.
-- Drag to pan. Scroll or pinch to zoom. Rotate with two fingers, the rotate control, or Shift and drag. With keyboard focus on the map, use the arrow keys, +, − and Home.
-- **Play tour** follows the route with a sightseeing bus. Pause and resume whenever you want.
-- **Share** copies a direct link that restores the tour, stop and language. The links above are examples.
+Con Node 24 y tar instalado, ejecuta npm ci, npm test y npm run build. Sirve dist por HTTP. GitHub Actions publica ese directorio en Pages al actualizar main.
 
-## How it works
+Los fragmentos numerados de assets forman un único archivo tar.gz. La compilación los une y extrae 212 GLB con compresión Draco, el relieve, trayectorias, miniaturas y librerías locales. Para extraer manualmente usa `cat assets/quito.tgz.* | tar xzf -` en una carpeta de trabajo. Los modelos h son de detalle alto, l son vistas lejanas y t son zonas urbanas. Las posiciones están en metros, con Y hacia arriba. Los archivos de Blender originales se mantienen fuera de la publicación.
 
-React, TypeScript, Zustand, Three.js and React Three Fiber share one itinerary model. The route uses rounded corners and distance-based sampling. A common camera projection keeps the interactive HTML pins aligned with the scene. Repeated architecture and vegetation use instanced geometry. The 3D scene loads separately and renders on demand. Devices without WebGL 2 get a projected street plan with the same itinerary and controls.
-
-The main points of interest are in [landmarks.ts](src/components/3d/landmarks.ts). [CityMap.tsx](src/components/3d/CityMap.tsx) builds the surroundings using a fixed seed. [mapMath.ts](src/mapMath.ts) controls the projected stop positions, camera pivots and route interpolation. [tours.ts](src/data/tours.ts) contains the itinerary content.
-
-## Development
-
-Use Node 24.
-
-```sh
-npm ci --ignore-scripts
-npm run dev
-```
-
-```sh
-npm run lint
-npm test
-npm run build:pages
-npm run preview -- --base=/QuitoTourMapDemo/
-```
-
-[GitHub Actions](.github/workflows/pages.yml) checks pull requests and updates to main. After a successful main build, the deployment job publishes the newly built `dist/` directory. The production base path is `/QuitoTourMapDemo/`. Use `npm run build` for a root deployment.
-
-## Credits
-
-The map guide includes the [photograph authors, source links and licenses](src/data/photos.ts). The local thumbnails come from Wikimedia Commons and adapt to their containers with CSS. [Inter license](public/fonts/inter-OFL.txt). The [Quito tourism guide](https://visitquito.ec/) has further visitor information.
+Datos cartográficos © [OpenStreetMap y colaboradores](https://www.openstreetmap.org/copyright) bajo ODbL. Relieve [Mapzen Terrain](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). Alturas estimadas y monumentos interpretativos.
