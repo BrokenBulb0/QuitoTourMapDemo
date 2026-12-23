@@ -143,3 +143,56 @@ save('tower',512,(u,v,a,b,c,d,e)=>{
  if(y<.046||x<.045)return [142,154,156]
  return [q*.68,q*.91,q]
 })
+
+// Four cutout sprays. Keep green RGB in empty texels to avoid dark mip fringes.
+{
+ const n=1024, data=new Uint8ClampedArray(n*n*4)
+ for(let k=0;k<data.length;k+=4){data[k]=153;data[k+1]=186;data[k+2]=110}
+ for(let species=0;species<4;species++){
+  const ox=species%2*512,oy=floor(species/2)*512
+  function mark(x,y,a,l,w,light,stem=false,flower=false){
+   const dx=cos(a),dy=sin(a),r=Math.ceil(l+w)
+   for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){
+    const X=round(x)+i,Y=round(y)+j
+    if(X<2||Y<2||X>509||Y>509)continue
+    const u=(i*dx+j*dy)/l,v=(j*dx-i*dy)/w
+    if(abs(u)>1||abs(v)>(stem?1:(1-u*u)**.74))continue
+    const k=4*(X+ox+n*(Y+oy))
+    let f=light+v*28+u*11+(abs(v)<.07?33:0)+7*sin(u*22-abs(v)*5)+random()*10
+    const rgb=stem?[131,112,68]:flower?[f*1.16,f*.68,249]:[[f*.81,f,f*.43],[f*.68,f,f*.71],[f*.84,f,f*.5],[f*.86,f,f*.44]][species]
+    for(let c=0;c<3;c++)data[k+c]=rgb[c]
+    data[k+3]=255
+   }
+  }
+  for(let b=0;b<6;b++){
+   let x=256,y=6,ang=PI/2+(b-2.5)*.23,len=440-abs(b-2.5)*42
+   for(let j=1;j<=13;j++){
+    const t=j/13,step=len/13
+    ang+=(random()-.5)*.26
+    mark(x+cos(ang)*step/2,y+sin(ang)*step/2,ang,step*.54,3.5-t*2,0,true)
+    x+=cos(ang)*step;y+=sin(ang)*step
+    if(j<3)continue
+    for(let s of [-1,1]){
+     const a=ang+s*(.45+random()*.94),l=(species===1?40:27)*(.62+random()*.69)
+     const cx=x+cos(a)*l,cy=y+sin(a)*l
+     mark(cx,cy,a,l,l*[.5,.21,.33,.49][species],103+random()*79+t*60)
+     if(species===2&&j>9&&random()<.44)for(let k=0;k<8;k++)mark(cx+random()*36-18,cy+random()*36-18,k,9,6,134+random()*73,false,true)
+    }
+   }
+  }
+ }
+ fs.writeFileSync('dist/data/sprays.gz',gzipSync(data))
+}
+save('paving',1024,(u,v,a,b,c,d,e)=>{
+ const row=floor(v*8),x=u*6+(row%2)*.5+.009*c+.008*d,y=v*8+.008*d+.01*c
+ const seam=min(abs(x-round(x))*1.34,abs(y-round(y)))
+ const tone=mid((floor(x)+.5)/6,(row+.5)/8)
+ const f=201+tone*57+a*27+b*18+c*29+d*37+e*37
+ const l=seam<.014?76+d*44+e*45:seam<.038?f+((x%1<.022||y%1<.03)?24:-31):f
+ return [l+7+tone*18,l+2,l-6-tone*17]
+},(dab,n)=>{
+ for(let i=0;i<9200;i++){
+  const q=random()<.67?78:254
+  dab(random()*n,random()*n,.6+random()*2,.5+random(),random()*PI,q,q,q,.47)
+ }
+})

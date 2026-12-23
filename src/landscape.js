@@ -1,3 +1,4 @@
+import {plantModels,blades} from './trees.js'
 import * as T from 'three'
 const {sin,cos,abs,hypot,floor,max,min,PI,atan2}=Math
 const V=T.Vector3
@@ -28,7 +29,7 @@ export function project(g,span=17){
  g.setAttribute('uv',new T.BufferAttribute(uv,2))
 }
 // Group repeated street objects by shape. Coordinates are metres, Y up.
-export function landscape(scene,height,maps){
+export function landscape(scene,height,maps,get,soft){
  const solid=new T.MeshLambertMaterial(),glow=new T.MeshBasicMaterial({color:0xffeba9})
  const pools=[],obj=new T.Object3D(),tint=new T.Color()
  function pool(shape,n,material=solid){
@@ -37,6 +38,10 @@ export function landscape(scene,height,maps){
   pools.push(m);scene.add(m);return m
  }
  const wood=pool(new T.BoxGeometry(),16000),pole=pool(new T.CylinderGeometry(.72,1,1,7),7600)
+ const models=plantModels(pool,maps,get,()=>{dirty=true})
+ const tuft=pool(blades(),1700,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
+ const walkways=pool(new T.BoxGeometry(),12000,new T.MeshStandardMaterial({map:maps.paving,bumpMap:maps.paving,bumpScale:.032,roughness:.92}))
+ const curb=pool(new T.BoxGeometry(),10000,new T.MeshStandardMaterial({map:maps.rock,bumpMap:maps.rock,bumpScale:.018}))
  const trunks=pool(new T.CylinderGeometry(.58,1,1,8),6200,new T.MeshStandardMaterial({map:maps.bark,bumpMap:maps.bark,bumpScale:.027}))
  trunks.castShadow=true
  const leaf=new T.IcosahedronGeometry(1,1),p=leaf.attributes.position
@@ -74,9 +79,19 @@ export function landscape(scene,height,maps){
  }
  const bark=0x70503a,metal=0x374844
  function tree(x,y,z,seed,scale,close){
+  const focus=previous[1],distance=(x-focus.x)**2+(z-focus.z)**2
+  const kind=seed%11===0?2:seed%3===1?1:0
+  const model=models[kind]
+  if(model&&maps.sprays.image.width===1024&&distance<(soft?102:169)**2&&model[0].count<(soft?43:130)){
+   const sy=scale*(.77+hash(seed+3)*.41),sx=sy*(.83+.26*hash(seed+15)),a=hash(seed+11)*2*PI
+   put(model[0],x,y,z,sx,sy,sx,0x87694e,a)
+   put(model[1],x,y,z,sx,sy,sx,[0xb0bc9e,0x99b49b,0xd1ddcc,0xa9c783][seed%4],a)
+   put(disc,x-.27*sx,y+.036,z-.26*sx,2.38*sx,1.84*sx,1,0,0,-PI/2)
+   return
+  }
   if(crowns.count>=crowns.instanceMatrix.count||trunks.count>=trunks.instanceMatrix.count)return
   const h=(3.8+hash(seed)*5.5)*scale,r=h*(seed%4===0?.15:.27)
-  const colors=[0x62833e,0x718e42,0x7fab4b,0x548954,0x91b344,0x45775a]
+  const colors=[0x799751,0x8da85b,0x95bb59,0x659e66,0x9abe60,0x609870]
   let col=colors[seed%6]
   put(trunks,x,y+h*.26,z,h*.028,h*.66,h*.028,bark)
   put(crowns,x,y+h*.75,z,r,h*.35,r,col)
@@ -114,8 +129,13 @@ export function landscape(scene,height,maps){
    for(let side of [-1,1]){
     let edge=side*(width*.5-.33),k=seed+j*31+side*13
     const path=width>=9?1.12:.72
-    at(wood,len/2,side*(width*.5-path/2),.04,len+.04,.154,path,0xb6aca0,0,true)
-    at(wood,len/2,side*(width*.5-path),.081,len,.18,.108,0xd0c6af,0,true)
+    const near=road.dist<115**2,segments=near?Math.ceil(len/2.3):1
+    const span=len/segments
+    for(let n=0;n<segments;n++){
+     const u=(n+.5)*span
+     at(walkways,u,side*(width*.5-path/2),.04,span+.006,.154,path,n%3?0xc8bfb1:0xc2b9ac,0,true)
+     at(curb,u,side*(width*.5-path),.081,span-.012,.18,.133,n%2?0xcac2b4:0xbab3ac,0,true)
+    }
     if(len<6||width<6)continue
     let t=len*.55,y=a.y+(b.y-a.y)*.55+.13,k2=abs(k)
     if(k2%5===0){
@@ -152,7 +172,8 @@ export function landscape(scene,height,maps){
    let n=min(24,floor(abs(dx*ez-dz*ex)/168+hash(i)))
    for(let j=0;j<n;j++){
     const k=i*29+j,u=hash(k+7),v=hash(k+61)*(1-u)
-    points.push([x+dx*u+ex*v,z+dz*u+ez*v,k])
+    const y=p.getY(a),dy=p.getY(b)-y,ey=p.getY(d)-y
+    points.push([x+dx*u+ex*v,z+dz*u+ez*v,k,y+dy*u+ey*v,[x,y,z,dx,dy,dz,ex,ey,ez]])
    }
   }
   for(let i=0;i<c.count;i++)if(abs(c.getY(i)-.46)<.009&&abs(c.getX(i)-.14)<.006)c.setXYZ(i,.11,.292,.097)
@@ -164,15 +185,23 @@ export function landscape(scene,height,maps){
   if(enabled){
    for(const r of roads)if(r.dist<340**2)street(r,focus)
    const trees=[]
-   for(let points of parks.values())for(let [x,z,k] of points){
+   for(let points of parks.values())for(let [x,z,k,y,plane] of points){
     const d=(focus.x-x)**2+(focus.z-z)**2
-    if(d<650**2)trees.push([d,x,z,k])
+    if(d<650**2)trees.push([d,x,z,k,y,plane])
    }
    trees.sort((a,b)=>a[0]-b[0])
-   for(const [d,x,z,k] of trees){
+   for(const [d,x,z,k,y,plane] of trees){
     if(d>260**2&&k%2)continue
     if(crowns.count>=6400||trunks.count>=5500)break
-    tree(x,height(x,z)+.44,z,k,.6+hash(k+4)*.6,d<130**2)
+    tree(x,y,z,k,.6+hash(k+4)*.6,d<130**2)
+    if(d<76**2&&tuft.count<1700){
+     const [ox,oy,oz,dx,dy,dz,ex,ey,ez]=plane
+     for(let j=0;j<18;j++){
+      const a=k*73+j,r=Math.sqrt(hash(a)),u=hash(a+34)*r,v=r-u
+      const size=.55+hash(a+74)*1.2
+      put(tuft,ox+dx*u+ex*v,oy+dy*u+ey*v-.012,oz+dz*u+ez*v,size,size,size,0,6.28*hash(a+71))
+     }
+    }
    }
    // Keep open courtyards between buildings and put planted edges in vacant lots.
    if(mask)for(let i=floor((focus.x+9000)/10)-47;i<=floor((focus.x+9000)/10)+47;i++)for(let j=floor((focus.z+19000)/10)-47;j<=floor((focus.z+19000)/10)+47;j++){
@@ -200,5 +229,5 @@ export function landscape(scene,height,maps){
   }
   for(let m of pools){m.visible=m.count>0&&(m!==beam||night);if(m.count){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}
  }
- return {mask(data){mask=data;dirty=true},tile,drop(k){if(parks.delete(k))dirty=true},fill,refresh(){if(dirty&&previous)fill(...previous)},light(n){night=n;beam.visible=n&&beam.count>0;glow.color.set(n?0xffcc6e:0xf2efdb)}}
+ return {mask(data){mask=data;dirty=true},tile,drop(k){if(parks.delete(k))dirty=true},fill,refresh(){if(models.length&&!models.ready&&maps.sprays.image.width===1024){models.ready=true;dirty=true}if(dirty&&previous)fill(...previous)},light(n){night=n;beam.visible=n&&beam.count>0;glow.color.set(n?0xffcc6e:0xf2efdb)}}
 }

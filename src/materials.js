@@ -1,11 +1,13 @@
+import {plantedEdges} from './trees.js'
 import * as T from 'three'
 
 
 export function surfaces(get,world,grain){
  const maps={}
- for(let name of ['coach','slate','rock','meadow','leaves','bark','bitumen','skyline','tracery','andesite','tower']){
+ for(let name of ['coach','slate','rock','meadow','leaves','bark','bitumen','skyline','tracery','andesite','tower','paving','sprays']){
   const texture=maps[name]=grain.clone()
   texture.source=new T.Source(grain.image)
+  if(name==='sprays')texture.image={width:1,height:1,data:new Uint8Array([0,0,0,0])}
   texture.anisotropy=4;texture.needsUpdate=true
   get(name+'.gz').then(buffer=>{
    const n=Math.sqrt(buffer.byteLength/4)
@@ -41,7 +43,7 @@ export function roadParts(scene,mesh,asphalt,grass){
     next=remap.size;remap.set(index,next)
     let x=p.getX(index),y=p.getY(index),z=p.getZ(index)
     pos.push(x,y,z);rgb.push(c.getX(index),c.getY(index),c.getZ(index))
-    const span=k===1?5:8
+    const span=k===1?3.6:3.4
     uv.push(x/span,z/span)
    }
    faces.push(next)
@@ -92,10 +94,11 @@ export function enamel(coach){
 // Preserve the Blender material assignments encoded in vertex colors.
 export function architecturalParts(scene,mesh,maps,angle,site){
  const g=mesh.geometry,idx=g.index.array,{position:p,color:c}=g.attributes
- const groups=[[],[],[],[],[]],code=new Uint8Array(c.count)
+ const groups=[[],[],[],[],[],[]],code=new Uint8Array(c.count)
  for(let j=0;j<c.count;j++){
   const r=Math.round(255*c.getX(j)),v=Math.round(255*c.getY(j)),b=Math.round(255*c.getZ(j))
-  if(site===0&&r===6&&v===17&&b===28)code[j]=1
+  if(r===62&&v===59&&b===54)code[j]=5
+  else if(site===0&&r===6&&v===17&&b===28)code[j]=1
   else if(site===17&&r===6&&v===17&&b===28)code[j]=4
   else if(site===0&&r===97&&v===92&&b===85)code[j]=2
   else if((r===15&&v===37&&b===10)||(r===41&&v===76&&b===14)||(r===12&&v===44&&b===10)||(r===58&&v===89&&b===8)||(r===4&&v===16&&b===7))code[j]=3
@@ -103,7 +106,7 @@ export function architecturalParts(scene,mesh,maps,angle,site){
  for(let j=0;j<idx.length;j+=3)groups[code[idx[j]]].push(idx[j],idx[j+1],idx[j+2])
  g.setIndex(groups[0])
  const u=Math.cos(angle),v=Math.sin(angle)
- for(let k=1;k<=4;k++){
+ for(let k=1;k<=5;k++){
   if(!groups[k].length)continue
   const pos=[],uv=[],col=[],remap=new Map(),indices=[]
   for(const j of groups[k]){
@@ -113,7 +116,8 @@ export function architecturalParts(scene,mesh,maps,angle,site){
     const x=p.getX(j),y=p.getY(j),z=p.getZ(j)
     const axis=x*(u+v)+z*(u-v)
     pos.push(x,y,z)
-    if(k===4){uv.push(axis/11.2,(y-6.41)/7.56);col.push(.61,.76,.81)}
+    if(k===5){uv.push((x*u-z*v)/3.36,(x*v+z*u)/2.24);col.push(.39,.355,.312)}
+    else if(k===4){uv.push(axis/11.2,(y-6.41)/7.56);col.push(.61,.76,.81)}
     else if(k===1){uv.push(axis/1.64,y/1.91);col.push(.68,.74,.81)}
     else if(k===2){uv.push(axis/4.48,y/3.84);col.push(c.getX(j),c.getY(j),c.getZ(j))}
     else{uv.push((x+.4*y)/2.7,(z-.62*y)/2.7);col.push(c.getX(j)*1.6,c.getY(j)*1.52,c.getZ(j)*1.36)}
@@ -123,12 +127,13 @@ export function architecturalParts(scene,mesh,maps,angle,site){
   const geom=new T.BufferGeometry()
   geom.setIndex(indices)
   for(const [name,a,n] of [['position',pos,3],['uv',uv,2],['color',col,3]])geom.setAttribute(name,new T.Float32BufferAttribute(a,n))
-  const mat=k===4?material(maps.tower,.001,.22):k===1?material(maps.tracery,.002,.21):k===2?material(maps.andesite,.026):material(maps.leaves,.035)
+  if(k===3)plantedEdges(scene,geom,maps.sprays)
+  const mat=k===5?material(maps.paving,.033):k===4?material(maps.tower,.001,.22):k===1?material(maps.tracery,.002,.21):k===2?material(maps.andesite,.026):material(maps.leaves,.035)
   if(k===1){
    mat.emissive.set(0xffebcf);mat.emissiveMap=mat.map;mat.emissiveIntensity=.27
    mat.userData.window=true
   }
-  mat.userData.landmark=k!==3&&k!==4
+  mat.userData.landmark=k!==3&&k!==4&&k!==5
   const o=new T.Mesh(geom,mat)
   o.userData.part=true;o.receiveShadow=true;o.castShadow=k!==1
   scene.add(o)

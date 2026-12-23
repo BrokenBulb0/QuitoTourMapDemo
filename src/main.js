@@ -140,7 +140,7 @@ async function start(){
   }
   return false
  }
- const garden=landscape(world,height,maps),extra=neighborhoods(world,height,get,notice)
+ const garden=landscape(world,height,maps,get,renderer.soft),extra=neighborhoods(world,height,get,notice)
  const land=material(maps.slate,.031),upland=material(maps.meadow,.11)
  const farLand=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:grain})
  get('cover.gz').then(buffer=>{garden.mask(new Uint8Array(buffer));farLand.map=cover(buffer);farLand.needsUpdate=true}).catch(()=>{})
@@ -156,7 +156,7 @@ async function start(){
     if(x<80&&y<80)idx.push(l,l+1,l+w+1,l,l+w+1,l+w)
    }
    g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Uint8BufferAttribute(c,3,true));g.setIndex(idx);g.computeVertexNormals();project(g,10)
-   if(step===1)for(let k=0;k<v.length;k+=3)g.attributes.uv.setXY(k/3,(v[k]+tile.position.x)/9,(v[k+2]+tile.position.z)/9)
+   if(step===1)for(let k=0;k<v.length;k+=3)g.attributes.uv.setXY(k/3,(v[k]+tile.position.x)/4.1,(v[k+2]+tile.position.z)/4.1)
    if(step===4)for(let k=0;k<v.length;k+=3)g.attributes.uv.setXY(k/3,(v[k]+tile.position.x+9000)/18000,(19000-v[k+2]-tile.position.z)/38000)
    if(step===4){
     const mesh=new T.Mesh(g,farLand);mesh.receiveShadow=true;tile.addLevel(mesh,3400)

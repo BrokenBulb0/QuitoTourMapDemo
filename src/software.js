@@ -45,6 +45,7 @@ export class Software {
    if(!o.isInstancedMesh){this.mesh(o,m.multiplyMatrices(vp,o.matrixWorld).elements,o.material.color);return}
    for(let i=0;i<o.count;i++){
     o.getMatrixAt(i,obj);v.setFromMatrixPosition(obj)
+    if(o.userData.botanical&&!clip.intersectsSphere(new T.Sphere(v,14)))continue
     if(o.userData.fixed&&o.count>2000&&!clip.containsPoint(v)&&v.distanceToSquared(cam.position)>170**2)continue
     if(!o.userData.fixed){
      let d2=v.distanceToSquared(cam.position)
@@ -165,16 +166,18 @@ export class Software {
       buffer[k+j*W]=rgb((q&255)+126*f,((q>>8)&255)+80*f,((q>>16)&255)+20*f);continue
      }
      if(o.material.transparent){buffer[q]=((buffer[q]&0xfefefe)>>>1)+((buffer[q]&0xfcfcfc)>>>2)|0xff000000;continue}
-     depth[q]=z
+
      if(tex&&uv){
       let tx=(wa*uv[a*2]+wb*uv[b*2]+wc*uv[d*2])/z,ty=(wa*uv[a*2+1]+wb*uv[b*2+1]+wc*uv[d*2+1])/z
       let point=4*(Math.floor((tx-Math.floor(tx))*tw)+tw*(map.flipY?th-1-Math.floor((ty-Math.floor(ty))*th):Math.floor((ty-Math.floor(ty))*th)))
+      if(o.material.alphaTest&&tex[point+3]<255*o.material.alphaTest)continue
+      depth[q]=z
       const warm=this.level<.5&&o.material.isMeshBasicMaterial&&tex[point]>=246&&tex[point+1]>100&&tex[point+2]<171
       if(o.material.userData.enamel&&ca&&ca[a*cs+offset+2]>.45&&ca[a*cs+offset]<.36&&ca[a*cs+offset+1]>.32){
        buffer[q]=rgb(19+tex[point]*.37+fr,27+tex[point+1]*.58+fg,34+tex[point+2]*.66+fb);continue
       }
       buffer[q]=warm?rgb(255,190,95):rgb(R*tex[point]/255+fr,G*tex[point+1]/255+fg,L*tex[point+2]/255+fb)
-     }else buffer[q]=solid
+     }else {depth[q]=z;buffer[q]=solid}
     }
    }
   }
