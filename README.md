@@ -28,7 +28,7 @@ urban.gz contiene 171 listas con la longitud en bytes seguida de registros de oc
 
 ## Materiales
 
-Durante la compilación, surfaces.js genera trece texturas procedurales con semilla fija. El visor aplica los materiales sobre las mallas exportadas y ajusta el detalle según la distancia. La piedra, los vitrales, el follaje y los acabados de los vehículos son interpretaciones artísticas.
+Durante la compilación, surfaces.js genera catorce texturas procedurales con semilla fija. El visor aplica los materiales sobre las mallas exportadas y ajusta el detalle según la distancia. La piedra, los vitrales, el follaje y los acabados de los vehículos son interpretaciones artísticas.
 
 ## Arbolado
 
@@ -37,3 +37,7 @@ Durante la compilación, surfaces.js genera trece texturas procedurales con semi
 ![Render de las tres copas](models/arbolado.png)
 
 Para regenerar los modelos y las mallas comprimidas desde la raíz del repositorio, ejecuta `node build.js`, `blender -b -t 2 -P models/trees.py` y después `node build.js`. El generador sustituye el archivo de Blender y las tres exportaciones. Guarda las ediciones manuales en otra copia. El visor limita la cantidad de ejemplares detallados y usa geometría simplificada a distancia.
+
+## Veredas
+
+Las veredas se reconstruyen a partir del eje y del ancho aproximado de cada vía cercana de 4 a 19 m. La franja peatonal, el mobiliario y los bordillos siguen la pendiente. Los rebajes y baldosas de advertencia se infieren en nodos compartidos con al menos tres ramales. Las dimensiones, los cruces, las rejillas y las tapas son ilustrativos. La maqueta no certifica itinerarios accesibles.

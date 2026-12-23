@@ -1,3 +1,4 @@
+import {sidewalks,section,lift} from './sidewalk.js'
 import {plantModels,blades} from './trees.js'
 import * as T from 'three'
 const {sin,cos,abs,hypot,floor,max,min,PI,atan2}=Math
@@ -40,8 +41,9 @@ export function landscape(scene,height,maps,get,soft){
  const wood=pool(new T.BoxGeometry(),16000),pole=pool(new T.CylinderGeometry(.72,1,1,7),7600)
  const models=plantModels(pool,maps,get,()=>{dirty=true})
  const tuft=pool(blades(),1700,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
- const walkways=pool(new T.BoxGeometry(),12000,new T.MeshStandardMaterial({map:maps.paving,bumpMap:maps.paving,bumpScale:.032,roughness:.92}))
- const curb=pool(new T.BoxGeometry(),10000,new T.MeshStandardMaterial({map:maps.rock,bumpMap:maps.rock,bumpScale:.018}))
+ const paths=sidewalks(scene,maps)
+ const coverPlate=pool(new T.CylinderGeometry(.32,.32,.012,24),420)
+ const grate=pool(new T.BoxGeometry(),3800)
  const trunks=pool(new T.CylinderGeometry(.58,1,1,8),6200,new T.MeshStandardMaterial({map:maps.bark,bumpMap:maps.bark,bumpScale:.027}))
  trunks.castShadow=true
  const leaf=new T.IcosahedronGeometry(1,1),p=leaf.attributes.position
@@ -127,17 +129,23 @@ export function landscape(scene,height,maps,get,soft){
    if(width>6&&j===1&&len>9&&seed%3===0)for(let n=-width/2+1.6;n<width/2-1.45;n+=.86)line(4,n,2.6,.48,0xf6eee1)
    if(width>19)continue
    for(let side of [-1,1]){
-    let edge=side*(width*.5-.33),k=seed+j*31+side*13
-    const path=width>=9?1.12:.72
-    const near=road.dist<115**2,segments=near?Math.ceil(len/2.3):1
-    const span=len/segments
-    for(let n=0;n<segments;n++){
-     const u=(n+.5)*span
-     at(walkways,u,side*(width*.5-path/2),.04,span+.006,.154,path,n%3?0xc8bfb1:0xc2b9ac,0,true)
-     at(curb,u,side*(width*.5-path),.081,span-.012,.18,.133,n%2?0xcac2b4:0xbab3ac,0,true)
-    }
+    const {inner,furniture}=section(width)
+    let edge=side*furniture,k=seed+j*31+side*13
+    paths.segment(road,j,side)
     if(len<6||width<6)continue
     let t=len*.55,y=a.y+(b.y-a.y)*.55+.13,k2=abs(k)
+    if(lift(road,a.d+t)<.159)continue
+    if(road.dist<145**2&&len>9&&lift(road,a.d+len*.28)>.159){
+     const u=len*.28
+     if(k2%4===0){
+      at(grate,u,side*(inner-.35),.032,.86,.019,.36,0x303535,0,true)
+      for(let i=-5;i<=5;i++)at(grate,u+i*.071,side*(inner-.35),.046,.032,.014,.334,0x737571,0,true)
+     }else if(k2%5===2){
+      at(coverPlate,u,side*(inner+.55),.163,1,1,1,0x373d3e,0,true)
+      at(coverPlate,u,side*(inner+.55),.17,.88,1,.88,0x64635b,0,true)
+      for(let i=-3;i<=3;i++)at(grate,u+i*.06,side*(inner+.55),.179,.024,.008,.39-.015*i*i,0x414342,0,true)
+     }
+    }
     if(k2%5===0){
      const ht=width>=10?6.2:4.15
      at(pole,t,edge,ht*.5,.09,ht,.09,metal)
@@ -227,6 +235,7 @@ export function landscape(scene,height,maps,get,soft){
     tree(x,y-.23,z,k,.32+hash(k+9)*.69,false)
    }
   }
+  paths.finish()
   for(let m of pools){m.visible=m.count>0&&(m!==beam||night);if(m.count){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}
  }
  return {mask(data){mask=data;dirty=true},tile,drop(k){if(parks.delete(k))dirty=true},fill,refresh(){if(models.length&&!models.ready&&maps.sprays.image.width===1024){models.ready=true;dirty=true}if(dirty&&previous)fill(...previous)},light(n){night=n;beam.visible=n&&beam.count>0;glow.color.set(n?0xffcc6e:0xf2efdb)}}

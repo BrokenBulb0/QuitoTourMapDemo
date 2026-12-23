@@ -4,7 +4,7 @@ import * as T from 'three'
 
 export function surfaces(get,world,grain){
  const maps={}
- for(let name of ['coach','slate','rock','meadow','leaves','bark','bitumen','skyline','tracery','andesite','tower','paving','sprays']){
+ for(let name of ['coach','slate','rock','meadow','leaves','bark','bitumen','skyline','tracery','andesite','tower','paving','warning','sprays']){
   const texture=maps[name]=grain.clone()
   texture.source=new T.Source(grain.image)
   if(name==='sprays')texture.image={width:1,height:1,data:new Uint8Array([0,0,0,0])}

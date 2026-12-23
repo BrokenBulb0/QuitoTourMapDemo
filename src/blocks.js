@@ -1,3 +1,4 @@
+import {section,lift} from './sidewalk.js'
 import {Pavement} from './walk.js'
 import * as T from 'three'
 import {gunzipSync} from 'fflate'
@@ -212,7 +213,8 @@ function traffic(scene,geo,mat,exclusion,pavement){
  return (roads,t,eye,opts)=>{
   for(let mesh of all)mesh.count=0
   let count=0,foot=0
-  for(const {p,length,width,seed} of roads){
+  for(const road of roads){
+   const {p,length,width,seed}=road
    for(let type=0;type<2;type++){
     if(type?!opts.Peatones||width>=20||foot>=245:!opts.Vehículos||width<6||count>=290)continue
     const n=max(1,round(length/(type?33:width>=10?38:71)))
@@ -235,10 +237,10 @@ function traffic(scene,geo,mat,exclusion,pavement){
       let dx=(b.x-a.x)/l,dz=(b.z-a.z)/l
       if(f<.5&&a.d>before.d){dx+=(.5-f)*((a.x-before.x)/(a.d-before.d)-dx);dz+=(.5-f)*((a.z-before.z)/(a.d-before.d)-dz)}
       if(f>.5&&after.d>b.d){dx+=(f-.5)*((after.x-b.x)/(after.d-b.d)-dx);dz+=(f-.5)*((after.z-b.z)/(after.d-b.d)-dz)}
-      const yaw=atan2(-dz*lane,dx*lane),offset=type?width*.5-.38:min(width*.22,3.6)
+      const yaw=atan2(-dz*lane,dx*lane),offset=type?section(width).walk:min(width*.22,3.6)
       root.position.x+=sin(yaw)*offset;root.position.z+=cos(yaw)*offset;root.position.y+=.055
       if(exclusion?.(root.position)||pavement.blocked(root.position.x,root.position.z))continue
-      if(type)root.position.y+=.102
+      if(type)root.position.y+=lift(road,d)-.055
       root.quaternion.setFromAxisAngle(up,yaw)
       const fade=min(1,min(d,length-d)/(type?1.15:3.6))
       if(type){
@@ -305,12 +307,12 @@ export function districts(scene,height,geo,mat,notice,garden,extra,exclude){
   previous=t;move(roads,t,eye,opts)
  },street(point){
   let nearest=160**2,place=null
-  for(let {p,width} of roads)for(let i=1;i<p.length;i++){
+  for(let {p,width} of roads)if(width<=19)for(let i=1;i<p.length;i++){
    const a=p[i-1],b=p[i],dx=b.x-a.x,dz=b.z-a.z
    let t=Math.min(.91,Math.max(.09,((point.x-a.x)*dx+(point.z-a.z)*dz)/(dx*dx+dz*dz||1)))
    for(let sign of [1,-1]){
     let yaw=atan2(-dx,-dz)
-    const pos=a.clone().lerp(b,t).add(new V(-cos(yaw)*sign*(width*.5-.61),0,sin(yaw)*sign*(width*.5-.61)))
+    const pos=a.clone().lerp(b,t).add(new V(-cos(yaw)*sign*(section(width).walk),0,sin(yaw)*sign*(section(width).walk)))
     const d=(pos.x-point.x)**2+(pos.z-point.z)**2
     if(d>=nearest||pavement.blocked(pos.x,pos.z)||exclude?.(pos))continue
     nearest=d;pos.y+=1.84

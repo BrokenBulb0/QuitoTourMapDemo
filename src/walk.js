@@ -1,3 +1,4 @@
+import {intersections,section,lift} from './sidewalk.js'
 // Footprints are indexed locally. A single walk step is split into small
 // distances, allowing the camera to slide parallel to a wall on contact.
 export function inside(x,z,points){
@@ -24,12 +25,14 @@ export class Pavement {
    for(let a of p){x0=Math.min(x0,a.x);z0=Math.min(z0,a.z);x1=Math.max(x1,a.x);z1=Math.max(z1,a.z)}
    if(x1-x0<700&&z1-z0<700)add(x0-.35,z0-.35,x1+.35,z1+.35,{p})
   }
-  for(let {p,width,dist} of roads){
+  intersections(roads)
+  for(let road of roads){
+   const {p,width,dist}=road
    if(dist>200**2)continue
-   const r=width*.5+.28
+   const {inner,outer}=section(width),r=width>19?width/2:outer
    for(let i=1;i<p.length;i++){
     let a=p[i-1],b=p[i]
-    add(Math.min(a.x,b.x)-r,Math.min(a.z,b.z)-r,Math.max(a.x,b.x)+r,Math.max(a.z,b.z)+r,{a,b,r})
+    add(Math.min(a.x,b.x)-r,Math.min(a.z,b.z)-r,Math.max(a.x,b.x)+r,Math.max(a.z,b.z)+r,{a,b,r,inner,road})
    }
   }
  }
@@ -41,12 +44,12 @@ export class Pavement {
  }
  surface(x,z,ground){
   let h=ground
-  for(let {a,b,r} of this.cell(x,z)){
+  for(let {a,b,r,inner,road} of this.cell(x,z)){
    if(!a)continue
    const dx=b.x-a.x,dz=b.z-a.z
    let t=Math.min(1,Math.max(0,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)))
    let d=Math.hypot(x-a.x-dx*t,z-a.z-dz*t)
-   if(d<r)h=Math.max(h,a.y+(b.y-a.y)*t+(r-d<1.45?.17:0))
+   if(d<r)h=Math.max(h,a.y+(b.y-a.y)*t+(d>=inner&&road.width<=19?lift(road,(a.d||0)+Math.hypot(dx,dz)*t):0))
   }
   return h
  }

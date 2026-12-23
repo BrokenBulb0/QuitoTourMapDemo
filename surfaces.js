@@ -196,3 +196,9 @@ save('paving',1024,(u,v,a,b,c,d,e)=>{
   dab(random()*n,random()*n,.6+random()*2,.5+random(),random()*PI,q,q,q,.47)
  }
 })
+save('warning',256,(u,v,a,b,c,d,e)=>{
+ const x=u*10%1-.5,y=v*10%1-.5,r=sqrt(x*x+y*y)
+ const q=min(u,v,1-u,1-v,abs(u-.5),abs(v-.5))
+ const f=(q<.007?88:r<.18?234:r<.245?187+235*(x-y):r<.3?127:189)+23*d+24*e+17*c
+ return [f+8,f,f-19]
+})

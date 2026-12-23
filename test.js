@@ -53,3 +53,26 @@ test('both rounded greens in IQON get a textured core and leaf sprays',()=>{
  assert.equal(scene.children.find(x=>x.material.map===maps.leaves).geometry.index.count,6)
  assert.ok(scene.children.some(x=>x.material.map===maps.sprays&&x.material.alphaTest>0))
 })
+
+import {section,lift,intersections,sidewalks} from './src/sidewalk.js'
+test('footways meet at a lowered junction and clear the carriageway',()=>{
+ const route=(x,z)=>({width:10,dist:0,seed:3,p:[-20,0,20].map(d=>({x:x*d,z:z*d,d:d+20,y:4+d*.08}))})
+ const roads=[route(1,0),route(0,1)]
+ intersections(roads)
+ const {walk,furniture,inner}=section(10)
+ assert.ok(walk>inner&&furniture-walk>.8)
+ assert.equal(lift(roads[0],20),0)
+ assert.ok(lift(roads[0],20+inner+.5)<.1)
+ assert.equal(lift(roads[0],27),.16)
+ const scene=new THREE.Scene(),paths=sidewalks(scene,{})
+ for(const road of roads)for(const side of [-1,1])for(const i of [1,2])paths.segment(road,i,side)
+ paths.finish()
+ for(const m of scene.children){
+  assert.ok(m.geometry.index.count>0)
+  assert.ok(m.geometry.attributes.position.array.every(Number.isFinite))
+ }
+ const grid=new Pavement()
+ grid.rebuild([],roads)
+ assert.equal(grid.surface(0,0,0),4)
+ assert.ok(Math.abs(grid.surface(10,walk,0)-4.96)<.00001)
+})
