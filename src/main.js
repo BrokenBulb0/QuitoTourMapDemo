@@ -1,3 +1,4 @@
+import {districts} from './blocks.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -38,15 +39,16 @@ async function get(name){let r=await fetch('data/'+name);if(!r.ok)throw Error(na
 const V=T.Vector3,rad=Math.PI/180,clamp=T.MathUtils.clamp
 const mat=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,roughness:1})
 const world=new T.Scene(),cam=new T.PerspectiveCamera(39,1,.3,60000)
-async function animateCity(){
+async function animateCity(init){
  const raw=await get('moving.gz'),size=new Int32Array(raw),geo=[]
  let pos=4*(1+size[0])
  for(let i=1;i<=size[0];i++){
   let g=new T.BufferGeometry(),b=new T.InterleavedBuffer(new Float32Array(raw,pos,size[i]*6),6)
   g.setAttribute('position',new T.InterleavedBufferAttribute(b,3,0));g.setAttribute('color',new T.InterleavedBufferAttribute(b,3,3));geo.push(g);pos+=size[i]*24
  }
+ init(geo)
  const groups=[],q=new T.Quaternion(),q2=q.clone(),rot=q.clone().setFromAxisAngle(new V(1,0,0),-Math.PI/2),p=new V(),s=new V(),end=new V(),m=new T.Matrix4()
- await Promise.all([0,1,2,6,12,13,16,20].map(async id=>{
+ await Promise.all([1,2,6,12,13,16,20].map(async id=>{
   const buff=await get('m'+id+'.gz'),h=new Int32Array(buff),a=new Float32Array(buff,(1+h[0])*4),batches=new Map()
   for(let i=0;i<h[0];i++){let k=h[i+1];if(!batches.has(k))batches.set(k,[]);batches.get(k).push(i*510)}
   for(const [k,ids] of batches){const mesh=new T.InstancedMesh(geo[k],mat,ids.length);mesh.frustumCulled=false;mesh.count=0;world.add(mesh);groups.push({mesh,ids,a})}
@@ -99,19 +101,29 @@ async function start(){
  $('#progress').textContent='Cargando la arquitectura…'
  const loader=new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('./lib/').setDecoderConfig({type:'wasm'}).setWorkerLimit(2))
  let cache=new Map(),wanted=new Set(),walking=false,flight,ready=false,move=()=>{},seconds=0
- const opts={'Edificios y vías':true,'Nombres':true,'Movimiento':true,'Sombras':true}
+ let city,night=false
+ const opts={'Fachadas':true,'Peatones':true,'Vehículos':true,'Edificios y vías':true,'Nombres':true,'Movimiento':true,'Sombras':true}
  function load(k,i){
   if(cache.has(k))return
   cache.set(k,null)
   loader.load('city/'+k+'.glb',({scene})=>{
    if(!wanted.has(k)){scene.traverse(x=>x.geometry?.dispose());cache.delete(k);return}
    if(i!=null)scene.position.copy(centers[i])
-   scene.traverse(x=>{if(x.isMesh){x.material=mat;x.castShadow=x.receiveShadow=true}})
+   scene.traverse(x=>{if(x.isMesh){
+    if(k.startsWith('t')){
+     const c=x.geometry.getAttribute('color')
+     if(c)for(let j=0;j<c.count;j++){
+      let r=c.getX(j),g=c.getY(j),b=c.getZ(j)
+      if((Math.abs(r-.67)<.006&&Math.abs(g-.419)<.006&&Math.abs(b-.176)<.006)||(Math.abs(r-.25)<.006&&Math.abs(g-.29)<.006&&Math.abs(b-.29)<.006))c.setXYZ(j,.115,.135,.15)
+     }
+    }
+    x.material=mat;x.castShadow=x.receiveShadow=true}})
    cache.set(k,scene);world.add(scene);renderer.shadowMap.needsUpdate=true
    if(i===current)$('#cover').style.opacity=0
   },undefined,e=>{console.error(k,e);cache.delete(k);$('#cover').style.opacity=0;notice('No se pudo cargar parte del mapa')})
  }
  function stream(){
+  city?.update(target,cam.position,opts)
   wanted=new Set()
   let dist=cam.position.distanceTo(target)
   if(dist<4200){
@@ -166,10 +178,10 @@ async function start(){
   fly(to,new V().setFromSphericalCoords(r,(i===11?38:63)*rad,angle))
  }
  go(current)
- animateCity().then(f=>move=f).catch(()=>notice('Animaciones no disponibles'))
+ animateCity(geo=>{city=districts(world,height,geo,mat,notice);city.night(night);stream()}).then(f=>move=f).catch(()=>notice('Animaciones no disponibles'))
  controls.addEventListener('start',()=>{flight=null;play(false)})
  on('home',()=>select(current))
- on('map',()=>{play(false);fly(new V(0,1000,0),cam.aspect>1?new V(9000,Math.max(30000,31000/cam.aspect),0):new V(0,Math.max(38000,18500/cam.aspect),8500))})
+ on('map',()=>{notice('Toca una zona del mapa para explorar sus calles');play(false);fly(new V(0,1000,0),cam.aspect>1?new V(9000,Math.max(30000,31000/cam.aspect),0):new V(0,Math.max(38000,18500/cam.aspect),8500))})
  for(let [name,factor] of [['plus',.66],['minus',1.52],['north',1]])on(name,()=>{
   play(false);let off=cam.position.clone().sub(target).multiplyScalar(factor)
   if(name==='north')off.applyAxisAngle(new V(0,1,0),-Math.atan2(off.x,off.z))
@@ -177,13 +189,34 @@ async function start(){
  })
  let yaw=0,pitch=0,keys={},drag
  on('street',()=>{
-  if(walking)return select(current)
+  if(walking){fly(target.clone(),new V(56,95,83));return}
   play(false);flight=null;walk(true)
+  const spot=city?.street(target)
+  if(!spot&&target.distanceTo(centers[current])>300){walk(false);notice('Acércate a una calle para caminar');return}
+  if(spot){yaw=spot.yaw;pitch=.085;cam.position.copy(spot.pos)}else{
   yaw=(places[current][3])*rad;pitch=.18
   cam.position.copy(centers[current]).add(new V(Math.sin(yaw),0,Math.cos(yaw)).multiplyScalar(places[current][4]*.39))
+  }
   notice('W A S D · Usa las flechas para moverte')
  })
  const view=renderer.domElement
+ const ray=new T.Raycaster()
+ function explore(e){
+  if(walking)return
+  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
+  let d=ray.ray.direction
+  if(d.y>-.055)return
+  let pos=new V(),lo=0,hi=60000
+  for(let i=0;i<21;i++){
+   let t=(lo+hi)/2;ray.ray.at(t,pos)
+   if(pos.y>height(pos.x,pos.z))lo=t
+   else hi=t
+  }
+  if(Math.abs(pos.x)>9000||Math.abs(pos.z)>19000)return
+  play(false);fly(pos,new V(65,88,95))
+ }
+ view.ondblclick=explore
+ view.onclick=e=>{if(cam.position.distanceTo(target)>4200&&!flight)explore(e)}
  view.onpointerdown=e=>{if(walking){drag=e.pointerId;view.setPointerCapture(drag)}}
  view.onpointermove=e=>{if(walking&&drag===e.pointerId){yaw-=e.movementX*.004;pitch=clamp(pitch-e.movementY*.004,-1.3,1.3)}}
  view.onlostpointercapture=()=>drag=null
@@ -201,7 +234,7 @@ async function start(){
   show('Luz y clima','<button>Día</button><button>Ocaso</button><button>Noche</button><label>Neblina<input type="checkbox" '+(haze>1?'checked':'')+'></label>')
   panel.querySelector('input').onchange=e=>haze=e.target.checked?3:1
   panel.querySelectorAll('button:not(.dismiss)').forEach((b,i)=>b.onclick=()=>{
-   sun.intensity=[2.25,1.75,.44][i];sky.intensity=[1.65,1,.45][i];sky.color.set([0xe6f6ff,0xffc3a2,0x789eea][i]);sun.color.set([0xffedd2,0xff9958,0x91afff][i])
+   night=i===2;city?.night(night);sun.intensity=[2.25,1.75,.44][i];sky.intensity=[1.65,1,.45][i];sky.color.set([0xe6f6ff,0xffc3a2,0x789eea][i]);sun.color.set([0xffedd2,0xff9958,0x91afff][i])
    world.background.set([0xc6dfeb,0xffc29e,0x12233c][i]);world.fog.color.copy(world.background);$('#light span').textContent=b.textContent;panel.hidden=true
   })
  })
@@ -222,7 +255,7 @@ async function start(){
   if(walking){
    let dz=((keys.w||keys.arrowup||0)-(keys.s||keys.arrowdown||0))*dt*6,dx=((keys.d||keys.arrowright||0)-(keys.a||keys.arrowleft||0))*dt*6
    let p=cam.position;p.x+=dx*Math.cos(yaw)-dz*Math.sin(yaw);p.z-=dz*Math.cos(yaw)+dx*Math.sin(yaw)
-   p.y=height(p.x,p.z)+2.1;target.setFromSphericalCoords(5,Math.PI/2-pitch,yaw+Math.PI).add(p);cam.lookAt(target)
+   p.y=height(p.x,p.z)+2.65;target.setFromSphericalCoords(5,Math.PI/2-pitch,yaw+Math.PI).add(p);cam.lookAt(target)
   }else{
    controls.update()
    if(!flight){let p=cam.position;p.y=Math.max(p.y,height(p.x,p.z)+2);cam.lookAt(target)}
@@ -231,7 +264,7 @@ async function start(){
   cam.near=clamp(dist*.001,.12,20);cam.updateProjectionMatrix();world.fog.density=haze/Math.max(1450,dist*3.8)
   if(now-check>350){if(!flight)stream();minimap();check=now}
   if(opts.Movimiento)seconds+=dt
-  move(seconds)
+  move(seconds);city?.frame(seconds,cam.position,opts)
   $('#north').style.transform='rotate('+(walking?yaw:controls.getAzimuthalAngle())+'rad)'
   renderer.render(world,cam);labels()
  })
