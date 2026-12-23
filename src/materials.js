@@ -101,7 +101,7 @@ export function architecturalParts(scene,mesh,maps,angle,site){
   else if(site===0&&r===6&&v===17&&b===28)code[j]=1
   else if(site===17&&r===6&&v===17&&b===28)code[j]=4
   else if(site===0&&r===97&&v===92&&b===85)code[j]=2
-  else if((r===15&&v===37&&b===10)||(r===41&&v===76&&b===14)||(r===12&&v===44&&b===10)||(r===58&&v===89&&b===8)||(r===4&&v===16&&b===7))code[j]=3
+  else if((r===15&&v===37&&b===10)||(r===41&&(v===76||v===77)&&b===14)||(r===12&&v===44&&b===10)||(r===58&&v===89&&b===8)||(r===4&&v===16&&b===7))code[j]=3
  }
  for(let j=0;j<idx.length;j+=3)groups[code[idx[j]]].push(idx[j],idx[j+1],idx[j+2])
  g.setIndex(groups[0])

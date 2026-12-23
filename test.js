@@ -39,3 +39,17 @@ test('filtering averages a checkerboard and reuses the pyramid',()=>{
  assert.equal(result,levels(data,4,4))
  assert.equal(result[1].data[0],128)
 })
+
+import * as THREE from 'three'
+import {architecturalParts} from './src/materials.js'
+test('both rounded greens in IQON get a textured core and leaf sprays',()=>{
+ const g=new THREE.BufferGeometry(),scene=new THREE.Group()
+ g.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,1,0,0,0,1,0,2,0,0,3,0,0,2,1,0],3))
+ g.setAttribute('color',new THREE.Uint8BufferAttribute([41,76,14,41,76,14,41,76,14,41,77,14,41,77,14,41,77,14],3,true))
+ g.setIndex([0,1,2,3,4,5])
+ const maps={leaves:new THREE.Texture(),sprays:new THREE.Texture()}
+ architecturalParts(scene,new THREE.Mesh(g),maps,0,17)
+ assert.equal(g.index.count,0)
+ assert.equal(scene.children.find(x=>x.material.map===maps.leaves).geometry.index.count,6)
+ assert.ok(scene.children.some(x=>x.material.map===maps.sprays&&x.material.alphaTest>0))
+})
