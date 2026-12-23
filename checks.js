@@ -22,3 +22,13 @@ console.log({paths,km,buildings,zones})
 assert.equal(buildings,157054)
 assert.ok(paths>45000)
 assert.ok(zones.every(r=>r.cars&&r.walkers&&r.buses))
+const cover=gunzipSync(readFileSync('dist/data/cover.gz'))
+assert.equal(cover.length,1800*3800)
+const lots=gunzipSync(readFileSync('dist/data/urban.gz'))
+let cursor=0
+for(let i=0;i<171;i++){
+ const bytes=lots.readUInt32LE(cursor)
+ assert.equal(bytes%8,0)
+ cursor+=4+bytes
+}
+assert.equal(cursor,lots.length)

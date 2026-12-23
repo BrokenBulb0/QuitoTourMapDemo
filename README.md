@@ -2,7 +2,7 @@
 
 [Explorar el mapa](https://brokenbulb0.github.io/QuitoTourMapDemo/)
 
-Atlas de 24 sitios de Quito exportados desde Blender a Three.js. Arrastra para girar, usa la rueda para acercarte y el botón derecho para desplazar la cámara. Pulsa / para buscar. En la vista de calle usa WASD y arrastra para mirar. Las rutas animadas son simulaciones y la vista de calle no detecta colisiones. El visor usa WebGL 2 y ofrece imágenes en equipos sin aceleración gráfica.
+Atlas de 24 sitios de Quito exportados desde Blender a Three.js. Arrastra para girar, usa la rueda para acercarte y el botón derecho para desplazar la cámara. Pulsa / para buscar. En la vista de calle usa WASD y arrastra para mirar. Las rutas animadas son simulaciones y la vista de calle no detecta colisiones. El visor usa WebGL 2. Si el dispositivo carece de aceleración gráfica, recurre a un renderizador 3D por software con menor resolución y velocidad.
 
 ## Compilación
 
@@ -17,3 +17,11 @@ Datos cartográficos © [OpenStreetMap y colaboradores](https://www.openstreetma
 Pulsa Vista general y elige una zona. Haz doble clic sobre el terreno para acercarte o usa la vista de calle para caminar por el sector. En Capas puedes desactivar las fachadas, los peatones y los vehículos añadidos en los barrios. Movimiento pausa también las animaciones originales.
 
 Los fragmentos blocks.tgz contienen las huellas, cotas y ejes viales derivados de la maqueta, distribuidos en 160 sectores. Las fachadas y los tejados se generan en el navegador al acercarse. Su diseño es interpretativo. Los sentidos, las aceras y las frecuencias de paso se estiman a partir de la vía. Los recorridos locales se repiten y pueden intersectarse. No representan tráfico en vivo.
+
+## Exploración y capas
+
+El menú Rutas reparte los 24 destinos en cuatro recorridos de seis paradas. El botón con el ojo oculta la interfaz. Escape la recupera. El modo de movimiento reducido del sistema elimina los vuelos de cámara.
+
+La capa Manzanas recreadas completa huecos con geometría de ambientación. Son construcciones ficticias generadas a lo largo de las vías, separadas de las 157.054 huellas cartográficas. Los patios, árboles, farolas, pasos de peatones, bancas y jardines son interpretativos. La app no es apta para navegación vial o consultas catastrales.
+
+urban.gz contiene 171 listas con la longitud en bytes seguida de registros de ocho bytes por parcela. Cada registro codifica la posición X/Z local en decímetros, el ángulo en cuarentavos de radián, el ancho, el fondo y los pisos. cover.gz contiene una cuadrícula de cobertura de 1800 por 3800 celdas de 10 metros para las vistas lejanas. Ambas capas se derivaron de las mismas fuentes de la maqueta.

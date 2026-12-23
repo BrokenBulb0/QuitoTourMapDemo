@@ -1,3 +1,7 @@
+import {trips,picker} from './routes.js'
+import {neighborhoods,cover} from './neighborhoods.js'
+import {landscape,finish,project} from './landscape.js'
+import {Software} from './software.js'
 import {districts} from './blocks.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
@@ -9,29 +13,57 @@ const $=s=>document.querySelector(s),on=(id,fn)=>$('#'+id).onclick=fn,pad=n=>Str
 const paths={search:'M17 17l5 5M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',full:'M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6',plus:'M4 12h16M12 4v16',minus:'M4 12h16',focus:'M12 1v5m0 12v5M1 12h5m12 0h5M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0',walk:'M15 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0M5 13l2-4 5-2 4 5 4 1M12 7l-2 8 5 2 1 5M10 15l-4 7',info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6m0-10v.3',play:'M6 3l14 9-14 9z',pause:'M8 4v16M16 4v16',left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',down:'M6 9l6 6 6-6',up:'M6 15l6-6 6 6',close:'M5 5l14 14M5 19L19 5',map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17'}
 const icon=k=>'<svg viewBox="0 0 24 24">'+(k==='north'?'<path fill="#ef6436" d="M12 1L4 20l8-5z"/><path fill="currentColor" d="M12 1l8 19-8-5z"/>':'<path d="'+paths[k]+'"/>')+'</svg>'
 document.querySelectorAll('i').forEach(i=>i.innerHTML=icon(i.dataset.i))
+let route=null
 let current=0,go=()=>{},tour=false,time=0,timer
 const panel=$('#panel'),list=$('#list'),input=$('input')
 function notice(t){$('#notice').textContent=t;$('#notice').className='on';clearTimeout(timer);timer=setTimeout(()=>$('#notice').className='',4200)}
-function show(name,html){panel.hidden=false;panel.innerHTML='<button class="dismiss">'+icon('close')+'</button><h2>'+name+'</h2>'+html;$('.dismiss').onclick=()=>panel.hidden=true}
+function show(name,html){panel.hidden=false;panel.innerHTML='<button class="dismiss" aria-label="Cerrar">'+icon('close')+'</button><h2>'+name+'</h2>'+html;$('.dismiss').onclick=()=>panel.hidden=true}
 document.addEventListener('pointerdown',e=>{if(!panel.contains(e.target))panel.hidden=true})
 function play(b){tour=b;time=0;$('#tour span').textContent=b?'Pausar':'Recorrido';$('#tour i').innerHTML=icon(b?'pause':'play');$('#elapsed').style.width='0'}
+function step(dir,auto=false){
+ if(!route)return select(current+dir,auto)
+ const index=route.ids.indexOf(current+1)+dir
+ if(index===6&&auto){play(false);notice('Recorrido completo');return}
+ select(route.ids[(index+6)%6]-1,auto)
+}
+picker(t=>{
+ route=t
+ if(t){select(t.ids[0]-1);play(true)}
+ else{select(current);$('#search').click()}
+})
+on('clean',()=>{
+ const hide=document.body.classList.toggle('clean')
+ $('#clean').title=hide?'Mostrar controles':'Ocultar controles'
+ $('#clean').setAttribute('aria-label',$('#clean').title)
+})
 function select(i,auto=false){
  if(!auto)play(false)
  current=(i+24)%24;let p=places[current]
  $('#title').textContent=p[0];$('#region').textContent=p[5];$('#num').textContent=pad(current+1);$('#count').textContent=pad(current+1)+' / 24'
+ if(route&&!route.ids.includes(current+1))route=null
+ const stops=$('#stops')
+ stops.hidden=!route;stops.replaceChildren()
+ if(route){
+  $('#region').textContent=route.short
+  $('#count').textContent=(route.ids.indexOf(current+1)+1)+' / 6'
+  for(const n of route.ids){
+   const dot=document.createElement('button')
+   dot.title=places[n-1][0];dot.setAttribute('aria-label',dot.title);dot.classList.toggle('here',n===current+1);dot.onclick=()=>select(n-1);stops.append(dot)
+  }
+ }
  $('#cover img').src='art/'+pad(current+1)+'.webp';panel.hidden=true
  history.replaceState(null,'','#'+(current+1));go(current)
 }
 on('info',()=>{let [n,a,b,,,r]=places[current];show(n,'<p>'+r+' · Quito, Ecuador</p><p>'+a.toFixed(6)+', '+b.toFixed(6)+'</p><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat='+a+'&mlon='+b+'#map=18/'+a+'/'+b+'">Ubicar en OpenStreetMap ↗</a>')})
-on('credits',()=>show('Quito 3D','<p>Maqueta interpretativa de Blender. Las alturas y el movimiento son aproximados.</p><p>Cartografía © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap y colaboradores</a> · ODbL. Relieve de <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank">Mapzen Terrain</a>.</p>'))
-on('previous',()=>select(current-1));on('next',()=>select(current+1));on('tour',()=>{if(!tour)select(current);play(!tour)})
+on('credits',()=>show('Quito 3D','<p>Maqueta interpretativa de Blender. Las alturas, el movimiento y las manzanas complementarias son aproximados. Puedes ocultar las manzanas recreadas en Capas.</p><p>Cartografía © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap y colaboradores</a> · ODbL. Relieve de <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank">Mapzen Terrain</a>.</p>'))
+on('previous',()=>step(-1));on('next',()=>step(1));on('tour',()=>{if(!tour)select(current);play(!tour)})
 on('close',()=>list.close());on('search',()=>{input.value='';input.oninput();list.showModal();input.focus()})
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
 input.oninput=()=>{let box=$('#items');box.replaceChildren();places.forEach(([n,,,,,r],i)=>{
  if(!norm(n+' '+r).includes(norm(input.value)))return
- const b=document.createElement('button');b.innerHTML='<img alt="" src="art/'+pad(i+1)+'.webp"><span>'+n+'<small>'+r+'</small></span><i>'+icon('right')+'</i>';b.onclick=()=>{list.close();select(i)};box.append(b)
+ const b=document.createElement('button');b.innerHTML='<img alt="" src="art/'+pad(i+1)+'.webp"><span>'+n+'<small>'+r+'</small></span><i>'+icon('right')+'</i>';b.onclick=()=>{list.close();route=null;select(i)};box.append(b)
 });if(!box.children.length)box.textContent='Sin resultados'}
-window.addEventListener('keydown',e=>{if(list.open){if(e.key==='Enter')$('#items button')?.click();return}if(e.key==='/'){e.preventDefault();$('#search').click()}if(e.key==='Escape')panel.hidden=true})
+window.addEventListener('keydown',e=>{if($('#trips').open)return;if(e.key==='Escape'&&document.body.classList.contains('clean'))$('#clean').click();if(list.open){if(e.key==='Enter')$('#items button')?.click();return}if(e.key==='/'){e.preventDefault();$('#search').click()}if(e.key==='Escape')panel.hidden=true})
 on('full',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
 if(!document.fullscreenEnabled)$('#full').hidden=true
 select(Math.min(24,Math.max(1,parseInt(location.hash.slice(1))||1))-1)
@@ -68,7 +100,15 @@ async function animateCity(init){
  }
 }
 async function start(){
- const renderer=new T.WebGLRenderer({antialias:true})
+ let renderer
+ try{renderer=new T.WebGLRenderer({antialias:true})}
+ catch{renderer=new Software();document.body.classList.add('software')}
+ const grain=finish()
+ const masonry=mat.clone();masonry.map=grain
+ const stone=mat.clone();stone.map=grain
+ stone.emissive.set(0xffab52);stone.emissiveIntensity=0;stone.emissiveMap=grain
+ stone.userData.landmark=true
+ 
  $('#scene').append(renderer.domElement)
  const controls=new OrbitControls(cam,renderer.domElement),target=controls.target
  controls.minDistance=3;controls.maxDistance=54000;controls.maxPolarAngle=1.54;controls.screenSpacePanning=false
@@ -82,7 +122,24 @@ async function start(){
  const centers=places.map((_,i)=>new V(...bounds[i+1][0]))
  const H=new Uint16Array(buf,0,721*1521),C=new Uint8Array(buf,H.length*2)
  function height(x,z){let i=clamp((x+9000)/25,0,719.999),j=clamp((19000-z)/25,0,1519.999),k=Math.floor(i)+721*Math.floor(j),u=i%1,v=j%1;return ((H[k]*(1-u)+H[k+1]*u)*(1-v)+(H[k+721]*(1-u)+H[k+722]*u)*v)/20}
- const land=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),tiles=[]
+ const exclusion=centers.map((c,i)=>{
+  const [w,d]=[[64,154],[88,94],[29,67],[83,53],[86,59],[47,48],[80,75],[64,71],[54,67],[23,23],[39,39],[53,49],[30,48],[42,35],[49,43],[71,35],[53,41],[57,51],[57,53],[48,24],[153,236],[109,116],[100,78],[62,49]][i]
+  const r=places[i][3]*rad
+  return {c,u:Math.cos(r),v:Math.sin(r),w:w/2,d:d/2}
+ })
+ function protectedSite(point){
+  for(const {c,u,v,w,d} of exclusion){
+   const x=point.x-c.x,z=point.z-c.z
+   if(Math.abs(x)>160||Math.abs(z)>160)continue
+   if(Math.abs(x*u-z*v)<w&&Math.abs(x*v+z*u)<d)return true
+  }
+  return false
+ }
+ const garden=landscape(world,height),extra=neighborhoods(world,height,get,notice)
+ const land=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:grain})
+ const farLand=land.clone()
+ get('cover.gz').then(buffer=>{garden.mask(new Uint8Array(buffer));farLand.map=cover(buffer);farLand.needsUpdate=true}).catch(()=>{})
+ 
  for(let j=0;j<1520;j+=80)for(let i=0;i<720;i+=80){
   let tile=new T.LOD()
   tile.position.set(i*25-8000,H[(j+40)*721+i+40]/20,18000-j*25)
@@ -93,8 +150,9 @@ async function start(){
     v.push(x*25-1000,H[k]/20-tile.position.y,1000-y*25);c.push(C[3*k],C[3*k+1],C[3*k+2])
     if(x<80&&y<80)idx.push(l,l+1,l+w+1,l,l+w+1,l+w)
    }
-   g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Uint8BufferAttribute(c,3,true));g.setIndex(idx);g.computeVertexNormals()
-   let mesh=new T.Mesh(g,land);mesh.receiveShadow=true;tile.addLevel(mesh,step===1?0:3400)
+   g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Uint8BufferAttribute(c,3,true));g.setIndex(idx);g.computeVertexNormals();project(g,20)
+   if(step===4)for(let k=0;k<v.length;k+=3)g.attributes.uv.setXY(k/3,(v[k]+tile.position.x+9000)/18000,(19000-v[k+2]-tile.position.z)/38000)
+   let mesh=new T.Mesh(g,step===4?farLand:land);mesh.receiveShadow=true;tile.addLevel(mesh,step===1?0:3400)
   }
   world.add(tile)
  }
@@ -102,7 +160,7 @@ async function start(){
  const loader=new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('./lib/').setDecoderConfig({type:'wasm'}).setWorkerLimit(2))
  let cache=new Map(),wanted=new Set(),walking=false,flight,ready=false,move=()=>{},seconds=0
  let city,night=false
- const opts={'Fachadas':true,'Peatones':true,'Vehículos':true,'Edificios y vías':true,'Nombres':true,'Movimiento':true,'Sombras':true}
+ const opts={'Manzanas recreadas':true,'Paisaje urbano':true,'Fachadas':true,'Peatones':true,'Vehículos':true,'Edificios y vías':true,'Nombres':true,'Movimiento':true,'Sombras':true}
  function load(k,i){
   if(cache.has(k))return
   cache.set(k,null)
@@ -117,47 +175,61 @@ async function start(){
       if((Math.abs(r-.67)<.006&&Math.abs(g-.419)<.006&&Math.abs(b-.176)<.006)||(Math.abs(r-.25)<.006&&Math.abs(g-.29)<.006&&Math.abs(b-.29)<.006))c.setXYZ(j,.115,.135,.15)
      }
     }
-    x.material=mat;x.castShadow=x.receiveShadow=true}})
+    if(k.startsWith('t')){garden.tile(k,x.geometry);project(x.geometry);x.material=masonry}
+    else{project(x.geometry,7);x.material=stone}
+    x.castShadow=x.receiveShadow=true}})
    cache.set(k,scene);world.add(scene);renderer.shadowMap.needsUpdate=true
-   if(i===current)$('#cover').style.opacity=0
+   if(i===current){$('#cover').style.opacity=0;$('#cover').setAttribute('aria-hidden','true')}
   },undefined,e=>{console.error(k,e);cache.delete(k);$('#cover').style.opacity=0;notice('No se pudo cargar parte del mapa')})
  }
  function stream(){
-  city?.update(target,cam.position,opts)
+  city?.update(target,cam.position,opts);garden.refresh()
   wanted=new Set()
   let dist=cam.position.distanceTo(target)
   if(dist<4200){
    let near=centers.map((c,i)=>[i,c.distanceTo(target)]).sort((a,b)=>a[1]-b[1])
-   for(let [i,d] of near)if(d<1450){
-    let k=(d<175&&dist<500?'h':'l')+pad(i+1);wanted.add(k);load(k,i)
+   for(let [i,d] of near)if(d<(renderer.soft?680:1450)){
+    let k=(d<175&&(dist<500||i===current&&dist<740)?'h':'l')+pad(i+1);wanted.add(k);load(k,i)
    }
    if(opts['Edificios y vías'])for(let id of routes.tiles){
     const dx=Math.abs(target.x-((id%9)*2000-8000)),dz=Math.abs(target.z-(Math.floor(id/9)*2000-18000))
     if(Math.hypot(Math.max(0,dx-1000),Math.max(0,dz-1000))<Math.min(2550,900+dist)){let k='t'+id;wanted.add(k);load(k)}
    }
   }else $('#cover').style.opacity=0
-  for(let [k,s] of cache)if(s&&!wanted.has(k)){world.remove(s);s.traverse(x=>x.geometry?.dispose());cache.delete(k);renderer.shadowMap.needsUpdate=true}
+  for(let [k,s] of cache)if(s&&!wanted.has(k)){garden.drop(k);world.remove(s);s.traverse(x=>x.geometry?.dispose());cache.delete(k);renderer.shadowMap.needsUpdate=true}
   sun.target.position.copy(target);sun.position.copy(target).add(new V(236,370,204))
   if(sun.target.position.distanceTo(lastShadow)>25){lastShadow.copy(target);renderer.shadowMap.needsUpdate=true}
  }
  const lastShadow=new V()
+ function prepare(i,to){
+  const key='h'+pad(i+1)
+  wanted.add(key);load(key,i)
+  if(opts['Edificios y vías'])for(const id of routes.tiles){
+   let x=(id%9)*2000-8000,z=Math.floor(id/9)*2000-18000
+   if(Math.abs(to.x-x)<1100&&Math.abs(to.z-z)<1100){
+    wanted.add('t'+id);load('t'+id)
+   }
+  }
+ }
  const canvas=$('#map canvas'),ctx=canvas.getContext('2d'),mini=ctx.createImageData(348,172)
  for(let y=0;y<172;y++)for(let x=0;x<348;x++){
   let k=721*Math.round(x*1520/347)+Math.round(y*720/171),l=4*(348*y+x)
   for(let j=0;j<3;j++)mini.data[l+j]=Math.sqrt(C[3*k+j]*255)*.86+24
   mini.data[l+3]=255
  }
+ let baseMap
  function minimap(){
-  ctx.putImageData(mini,0,0);ctx.lineWidth=1.2;ctx.strokeStyle='#ffffff88';ctx.beginPath()
+  if(!baseMap){ctx.putImageData(mini,0,0);ctx.lineWidth=1.2;ctx.strokeStyle='#ffffff88';ctx.beginPath()
   for(let path of routes.r)path.forEach(([x,z],i)=>ctx[i?'lineTo':'moveTo'](174+z*.00916,86+x*.00955))
-  ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.fillStyle='#f45124';ctx.beginPath();ctx.arc(174-target.z*.00916,86+target.x*.00955,8,0,7);ctx.fill();ctx.stroke()
+  ctx.stroke();baseMap=ctx.getImageData(0,0,348,172)}else ctx.putImageData(baseMap,0,0)
+  ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.fillStyle='#f45124';ctx.beginPath();ctx.arc(174-target.z*.00916,86+target.x*.00955,8,0,7);ctx.fill();ctx.stroke()
  }
  const pins=places.map(([name],i)=>{let b=document.createElement('button');b.className='pin';b.textContent=name;b.hidden=true;b.onclick=()=>select(i);$('#markers').append(b);return b})
  function labels(){
   let boxes=[],v=new V(),wide=cam.position.distanceTo(target)>4000
   pins.forEach((b,i)=>{
    b.hidden=true
-   if(!opts.Nombres||walking||(!wide&&(i===current||centers[i].distanceTo(target)>1400)))return
+   if(!opts.Nombres||flight||walking||(!wide&&(i===current||centers[i].distanceTo(target)>1400)))return
    v.copy(centers[i]);v.y+=bounds[i+1][2][1]+8;v.project(cam)
    if(Math.abs(v.z)>1)return
    let x=(1+v.x)*innerWidth/2,y=(1-v.y)*innerHeight/2
@@ -169,19 +241,21 @@ async function start(){
  function fly(to,offset){
   walk(false)
   flight={a:target.clone(),b:cam.position.clone().sub(target),to,offset,t:0}
-  if(!ready){target.copy(to);cam.position.copy(to).add(offset);controls.update();flight=null;ready=true;stream()}
+  if(!ready||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){target.copy(to);cam.position.copy(to).add(offset);controls.update();flight=null;ready=true;stream()}
  }
  go=i=>{
-  const angle=(places[i][3]+30)*rad,r=places[i][4]*(cam.aspect<1?1.46:1),to=centers[i].clone()
-  to.y+=bounds[i+1][2][1]*(cam.aspect<1?.19:.36)
+  document.body.classList.remove('free')
+  const angle=(places[i][3]+30)*rad,r=places[i][4]*(cam.aspect<1?Math.max(1.35,.77/cam.aspect):1),to=centers[i].clone()
+  to.y+=bounds[i+1][2][1]*(cam.aspect<1?.13:.36)
   if(!i)to.add(new V(-17,0,21))
+  prepare(i,to)
   fly(to,new V().setFromSphericalCoords(r,(i===11?38:63)*rad,angle))
  }
  go(current)
- animateCity(geo=>{city=districts(world,height,geo,mat,notice);city.night(night);stream()}).then(f=>move=f).catch(()=>notice('Animaciones no disponibles'))
+ animateCity(geo=>{city=districts(world,height,geo,mat,notice,garden,extra,protectedSite);city.night(night);stream()}).then(f=>move=f).catch(()=>notice('Animaciones no disponibles'))
  controls.addEventListener('start',()=>{flight=null;play(false)})
  on('home',()=>select(current))
- on('map',()=>{notice('Toca una zona del mapa para explorar sus calles');play(false);fly(new V(0,1000,0),cam.aspect>1?new V(9000,Math.max(30000,31000/cam.aspect),0):new V(0,Math.max(38000,18500/cam.aspect),8500))})
+ on('map',()=>{if(document.body.classList.contains('free')&&cam.position.distanceTo(target)>4200)return select(current);document.body.classList.add('free');notice('Toca una zona del mapa para explorar sus calles');play(false);fly(new V(0,1000,0),cam.aspect>1?new V(9000,Math.max(30000,31000/cam.aspect),0):new V(0,Math.max(38000,18500/cam.aspect),8500))})
  for(let [name,factor] of [['plus',.66],['minus',1.52],['north',1]])on(name,()=>{
   play(false);let off=cam.position.clone().sub(target).multiplyScalar(factor)
   if(name==='north')off.applyAxisAngle(new V(0,1,0),-Math.atan2(off.x,off.z))
@@ -200,6 +274,8 @@ async function start(){
   notice('W A S D · Usa las flechas para moverte')
  })
  const view=renderer.domElement
+ controls.addEventListener('start',()=>renderer.travelling=true)
+ controls.addEventListener('end',()=>renderer.travelling=false)
  const ray=new T.Raycaster()
  function explore(e){
   if(walking)return
@@ -213,43 +289,49 @@ async function start(){
    else hi=t
   }
   if(Math.abs(pos.x)>9000||Math.abs(pos.z)>19000)return
-  play(false);fly(pos,new V(65,88,95))
+  document.body.classList.add('free');play(false);fly(pos,new V(65,88,95))
  }
  view.ondblclick=explore
  view.onclick=e=>{if(cam.position.distanceTo(target)>4200&&!flight)explore(e)}
  view.onpointerdown=e=>{if(walking){drag=e.pointerId;view.setPointerCapture(drag)}}
  view.onpointermove=e=>{if(walking&&drag===e.pointerId){yaw-=e.movementX*.004;pitch=clamp(pitch-e.movementY*.004,-1.3,1.3)}}
  view.onlostpointercapture=()=>drag=null
- window.onkeydown=e=>{if(!list.open){keys[e.key.toLowerCase()]=1;if(e.key==='Escape'&&walking)select(current)}}
+ window.onkeydown=e=>{if(!document.querySelector('dialog[open]')){keys[e.key.toLowerCase()]=1;if(e.key==='Escape'&&walking)select(current)}}
  window.onkeyup=e=>keys[e.key.toLowerCase()]=0;window.onblur=()=>keys={}
  for(let [n,k] of [['forward','w'],['back','s']]){
   let b=$('#'+n);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[k]=1};b.onlostpointercapture=()=>keys[k]=0
  }
  on('layers',()=>{
   show('Capas',Object.keys(opts).map(k=>'<label>'+k+'<input type="checkbox" '+(opts[k]?'checked':'')+'></label>').join(''))
+  if(renderer.soft)panel.querySelectorAll('label')[8].hidden=true
   panel.querySelectorAll('input').forEach((el,i)=>el.onchange=()=>{opts[Object.keys(opts)[i]]=el.checked;sun.castShadow=opts.Sombras;renderer.shadowMap.needsUpdate=true;stream()})
  })
  let haze=1
  on('light',()=>{
   show('Luz y clima','<button>Día</button><button>Ocaso</button><button>Noche</button><label>Neblina<input type="checkbox" '+(haze>1?'checked':'')+'></label>')
+  for(let b of panel.querySelectorAll('button:not(.dismiss)'))b.classList.toggle('active',b.textContent===$('#light span').textContent)
   panel.querySelector('input').onchange=e=>haze=e.target.checked?3:1
   panel.querySelectorAll('button:not(.dismiss)').forEach((b,i)=>b.onclick=()=>{
-   night=i===2;city?.night(night);sun.intensity=[2.25,1.75,.44][i];sky.intensity=[1.65,1,.45][i];sky.color.set([0xe6f6ff,0xffc3a2,0x789eea][i]);sun.color.set([0xffedd2,0xff9958,0x91afff][i])
+   night=i===2;garden.light(night);city?.night(night)
+   stone.emissiveIntensity=[0,.026,.082][i]
+   document.body.classList.toggle('night',night)
+   $('#light i').innerHTML=i===2?'<svg viewBox="0 0 24 24"><path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/></svg>':icon('sun')
+   sun.intensity=[2.25,1.75,.44][i];sky.intensity=[1.65,1,.45][i];sky.color.set([0xe6f6ff,0xffc3a2,0x789eea][i]);sun.color.set([0xffedd2,0xff9958,0x91afff][i])
    world.background.set([0xc6dfeb,0xffc29e,0x12233c][i]);world.fog.color.copy(world.background);$('#light span').textContent=b.textContent;panel.hidden=true
   })
  })
  let last=performance.now(),check=-1
  renderer.setAnimationLoop(now=>{
-  const dt=clamp((now-last)/1000,0,.1);last=now
-  if(tour){
-   time+=dt;$('#elapsed').style.width=time*10+'%'
-   if(time>=10){time=0;select(current+1,true)}
-   if(!flight)cam.position.sub(target).applyAxisAngle(new V(0,1,0),dt*.087).add(target)
+  const dt=clamp((now-last)/1000,0,renderer.soft?.3:.1);last=now
+  if(tour&&!document.querySelector('dialog[open]')&&panel.hidden){
+   if(!flight&&(cache.get('h'+pad(current+1))||!cache.has('h'+pad(current+1))))time+=dt;$('#elapsed').style.width=time*100/9+'%'
+   if(time>=9){time=0;step(1,true)}
+   if(!flight&&!renderer.soft&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)cam.position.sub(target).applyAxisAngle(new V(0,1,0),dt*.087).add(target)
   }
   if(flight){
-   let f=flight,u=Math.min(1,f.t+=dt*.65),v=u*u*(3-2*u)
+   let f=flight,u=Math.min(1,f.t+=dt*(renderer.soft?1.18:.65)),v=u*u*(3-2*u)
    target.lerpVectors(f.a,f.to,v)
-   cam.position.lerpVectors(f.b,f.offset,v).add(target);cam.position.y+=Math.sin(Math.PI*v)*Math.min(3200,f.a.distanceTo(f.to)*.4)
+   cam.position.lerpVectors(f.b,f.offset,v).add(target);cam.position.y+=Math.sin(Math.PI*v)*Math.min(3200,f.a.distanceTo(f.to)*.4+Math.min(250,f.b.distanceTo(f.offset)*.22))
    if(u===1){flight=null;stream()}
   }
   if(walking){
@@ -261,11 +343,12 @@ async function start(){
    if(!flight){let p=cam.position;p.y=Math.max(p.y,height(p.x,p.z)+2);cam.lookAt(target)}
   }
   const dist=cam.position.distanceTo(target)
-  cam.near=clamp(dist*.001,.12,20);cam.updateProjectionMatrix();world.fog.density=haze/Math.max(1450,dist*3.8)
+  cam.near=clamp(dist*.001,.12,20);cam.updateProjectionMatrix();world.fog.density=haze/Math.max(850,dist*3.45)
   if(now-check>350){if(!flight)stream();minimap();check=now}
   if(opts.Movimiento)seconds+=dt
   move(seconds);city?.frame(seconds,cam.position,opts)
   $('#north').style.transform='rotate('+(walking?yaw:controls.getAzimuthalAngle())+'rad)'
+  renderer.transit=!!flight
   renderer.render(world,cam);labels()
  })
 }

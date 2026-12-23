@@ -4,8 +4,8 @@
 <div id="cover"><img alt="" src="art/01.webp"><span id="progress">Preparando el relieve…</span></div>
 <header>
 <div class="brand"><img src="andes.svg" width="43" alt=""><b>Quito</b><em>3D</em></div>
-<button id="search" class="bar"><i data-i="search"></i><span>Buscar lugares</span><kbd>/</kbd></button>
-<div class="actions"><button id="light" class="bar" title="Hora y clima"><i data-i="sun"></i><span>Día</span><i data-i="down"></i></button><button id="layers" title="Capas y movimiento"><i data-i="layers"></i></button><button id="full" title="Pantalla completa"><i data-i="full"></i></button></div>
+<button aria-label="Buscar lugares" id="search" class="bar"><i data-i="search"></i><span>Buscar lugares</span><kbd>/</kbd></button>
+<div class="actions"><button id="routes" class="bar" title="Elegir ruta"><svg viewBox="0 0 24 24"><path d="M6 19h12a4 4 0 0 0 0-8H6a3 3 0 0 1 0-6h9"/><circle cx="18" cy="5" r="2.4"/><circle cx="4" cy="19" r="2.4"/></svg><span>Rutas</span></button><button id="light" class="bar" title="Hora y clima"><i data-i="sun"></i><span>Día</span><i data-i="down"></i></button><button id="layers" title="Capas y movimiento"><i data-i="layers"></i></button><button id="full" title="Pantalla completa"><i data-i="full"></i></button></div>
 </header>
 <aside id="nav">
 <button id="north" title="Orientar al norte"><small>N</small><i data-i="north"></i></button>
@@ -15,13 +15,15 @@
 </aside>
 <div class="location" id="card">
 <div class="kicker"><strong id="num"></strong><span id="region"></span><button id="info" title="Ficha y ubicación"><i data-i="info"></i></button></div>
-<h1 id="title"></h1>
+<h1 id="title" aria-live="polite"></h1><div id="stops" hidden></div>
 <div class="cardrow"><button id="tour"><i data-i="play"></i><span>Recorrido</span></button><button id="previous" title="Lugar anterior"><i data-i="left"></i></button><span id="count"></span><button id="next" title="Lugar siguiente"><i data-i="right"></i></button></div><div id="elapsed"></div>
 </div>
 <button id="map" title="Ver toda la ciudad"><canvas width="348" height="172" aria-hidden="true"></canvas><span><i data-i="map"></i><b>Vista general</b></span></button>
 <footer><button id="credits">© OpenStreetMap · Mapzen</button></footer>
 <section id="panel" hidden></section>
+<dialog id="trips"><button aria-label="Cerrar rutas"><i data-i="close"></i></button><small>QUITO · ECUADOR</small><h2>Elige tu recorrido</h2><div></div><button id="all">Ver los 24 lugares</button></dialog>
 <dialog id="list"><div class="finder"><i data-i="search"></i><input aria-label="Buscar lugares" placeholder="Buscar entre 24 lugares…" autocomplete="off"><button id="close" title="Cerrar"><i data-i="close"></i></button></div><div id="items"></div></dialog>
+<button id="clean" title="Ocultar controles" aria-label="Ocultar controles"><svg viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
 <div id="notice" role="status"></div>
 <div id="walknav" hidden><button id="forward" title="Avanzar"><i data-i="up"></i></button><span>Arrastra para mirar</span><button id="back" title="Retroceder"><i data-i="down"></i></button></div>
 <script type="module" src="./app.js"></script></body></html>

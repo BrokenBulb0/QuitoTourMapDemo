@@ -36,13 +36,14 @@ function elevations(night){
  for(let style=0;style<8;style++)for(let level=0;level<2;level++)for(let bay=0;bay<4;bay++){
   c.save();c.translate(bay*192+level*768,style*192)
   function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
-  const modern=style>=5,door=level&&bay===1,lit=night&&(bay+style*3)%3===1
+  const modern=style>=5,door=level&&bay===1,lit=night&&((bay+style*2)%3===1||bay===style%4)
   rect(0,0,192,192,palette[style])
   if(style===2)for(let y=0;y<192;y+=8)for(let x=-(y%16);x<192;x+=19)rect(x,y,18,7,(x+y)%3?'#ad5c40':'#bc704d')
   rect(0,0,192,10,'#0002');rect(0,0,192,4,'#fff6')
   if(level)rect(0,165,192,27,'#554e4888')
+  if(night)rect(0,0,192,192,'#11213acc')
   const x=modern?9:door?56:43,y=modern?17:34,w=192-2*x,h=door?158:modern?141:107
-  rect(x-8,y-8,w+16,h+16,modern?'#576367':'#f2e7d0')
+  rect(x-8,y-8,w+16,h+16,night?'#343945':modern?'#576367':'#f2e7d0')
   rect(x-3,y-4,w+6,h+8,'#343739')
   let g=c.createLinearGradient(0,y,0,y+h)
   g.addColorStop(0,lit?'#ffe8a4':night?'#182734':'#405666')
@@ -57,13 +58,13 @@ function elevations(night){
   c.restore()
  }
  const m=new T.CanvasTexture(canvas);m.colorSpace=T.SRGBColorSpace;m.anisotropy=4
- return new T.MeshBasicMaterial({map:m})
+ return night?new T.MeshBasicMaterial({map:m}):new T.MeshLambertMaterial({map:m,side:T.DoubleSide})
 }
 function architecture(scene,height){
- const day=elevations(false),night=elevations(true);night.color.setRGB(.51,.48,.44)
+ const day=elevations(false),night=elevations(true);night.color.setRGB(.95,.88,.78)
  const solid=new T.MeshStandardMaterial({roughness:.89}),cube=new T.BoxGeometry(),obj=new T.Object3D()
  const batch=new T.InstancedMesh(cube,solid,22000)
- batch.frustumCulled=false;batch.count=0;batch.receiveShadow=true;scene.add(batch)
+ batch.userData.fixed=true;batch.frustumCulled=false;batch.count=0;batch.receiveShadow=true;scene.add(batch)
  let walls=null,roofs=null,light=false
  const tile=document.createElement('canvas');tile.width=tile.height=256
  const ctx=tile.getContext('2d')
@@ -136,7 +137,7 @@ function architecture(scene,height){
     for(let j=0;j<4;j++){
      let a=p[j].clone(),b=p[(j+1)%4].clone()
      a.y=b.y=top+.25
-     let c=j===offset||j===(offset+1)%4?left:right,d=j===offset||j===(offset+3)%4?left:right
+     let c=j===offset||j===(offset+3)%4?left:right,d=j===offset||j===(offset+1)%4?left:right
      const axis=b.clone().sub(a).normalize()
      for(let pt of c===d?[a,b,c]:[a,b,c,a,c,d]){
       rv.push(pt.x,pt.y,pt.z)
@@ -158,13 +159,13 @@ function architecture(scene,height){
   if(v.length){
    const g=new T.BufferGeometry()
    for(const [name,data,n] of [['position',v,3],['uv',uv,2],['color',color,3]])g.setAttribute(name,new T.Float32BufferAttribute(data,n))
-   walls=new T.Mesh(g,light?night:day);scene.add(walls)
+   g.computeVertexNormals();walls=new T.Mesh(g,light?night:day);walls.receiveShadow=true;scene.add(walls)
   }
  }
  for(let m of [day,night]){m.vertexColors=true;m.side=T.DoubleSide}
  return {rebuild,night(b){light=b;if(walls)walls.material=b?night:day}}
 }
-function traffic(scene,geo,mat){
+function traffic(scene,geo,mat,exclusion){
  const cars=[],skin=[0x925739,0xc38457,0xe1aa7e,0x78402c],coats=[0x902f32,0xebac36,0x116268,0x3b5773,0xf4e6ce,0x673963,0x22658b]
  function pool(g,m,n){
   const mesh=new T.InstancedMesh(g,m,n);mesh.count=0;mesh.frustumCulled=false;scene.add(mesh);return mesh
@@ -235,6 +236,7 @@ function traffic(scene,geo,mat){
       if(f>.5&&after.d>b.d){dx+=(f-.5)*((after.x-b.x)/(after.d-b.d)-dx);dz+=(f-.5)*((after.z-b.z)/(after.d-b.d)-dz)}
       const yaw=atan2(-dz*lane,dx*lane),offset=type?width*.5-.38:min(width*.22,3.6)
       root.position.x+=sin(yaw)*offset;root.position.z+=cos(yaw)*offset;root.position.y+=.055
+      if(exclusion?.(root.position))continue
       root.quaternion.setFromAxisAngle(up,yaw)
       const fade=min(1,min(d,length-d)/(type?1.15:3.6))
       if(type){
@@ -258,13 +260,14 @@ function traffic(scene,geo,mat){
   }
  }
 }
-export function districts(scene,height,geo,mat,notice){
- const buildings=architecture(scene,height),move=traffic(scene,geo,mat),cache=new Map()
+export function districts(scene,height,geo,mat,notice,garden,extra,exclude){
+ const buildings=architecture(scene,height),move=traffic(scene,geo,mat,exclude),cache=new Map()
  let last=new V(1e5,0,0),dirty=true,roads=[],before='',previous=-1
  function update(focus,eye,opts){
   const enabled=opts['Edificios y vías'],detail=enabled&&eye.distanceTo(focus)<940
-  let state=String(detail)+opts.Fachadas
-  if(!dirty&&last.distanceTo(focus)<55&&before===state)return
+  const infill=enabled&&opts['Manzanas recreadas']&&eye.distanceTo(focus)<2450
+  let state=String(detail)+opts.Fachadas+opts['Paisaje urbano']+infill
+  if(!extra?.dirty&&!dirty&&last.distanceTo(focus)<55&&before===state)return
   last.copy(focus);dirty=false;before=state
   let houses=[];roads=[]
   for(let id of ids){
@@ -288,7 +291,9 @@ export function districts(scene,height,geo,mat,notice){
    }
   }
   roads.sort((a,b)=>a.dist-b.dist)
+  extra?.build(focus,infill,detail&&opts.Fachadas,houses)
   houses.sort((a,b)=>a.p[0].distanceToSquared(focus)-b.p[0].distanceToSquared(focus))
+  garden?.fill(roads,focus,detail&&opts['Paisaje urbano'])
   buildings.rebuild(houses.slice(0,850),focus)
   previous=-1
  }

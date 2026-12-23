@@ -8,6 +8,7 @@ for (const prefix of ['quito','blocks']){
 const tar=Buffer.concat(fs.readdirSync('assets').filter(f=>f.startsWith(prefix+'.tgz.')).sort().map(f=>fs.readFileSync('assets/'+f)))
 execFileSync('tar',['-xzf','-','-C','dist'],{input:tar})
 }
+for(const name of ['urban.gz','cover.gz'])fs.copyFileSync('src/'+name,'dist/data/'+name)
 for(const file of fs.readdirSync('dist/city')){
  const data=fs.readFileSync('dist/city/'+file)
  if(data.toString('ascii',0,4)!=='glTF'||data.readUInt32LE(8)!==data.length)throw Error(file)
